@@ -1,0 +1,24 @@
+{
+  "id": "statistical-learning-theory",
+  "title": "Generalisation: learning theory for Bayesians",
+  "subtitle": "Why fitting a sample says anything about the population",
+  "description": "Risk bounds without a correct model: concentration, uniform convergence, fast rates and lower bounds, kernels, PAC-Bayes, and what the classical theory fails to explain about deep networks.",
+  "level": "Graduate",
+  "order": 4,
+  "prerequisites": [
+    "Measure-theoretic probability at an informal level",
+    "Linear algebra and elementary Hilbert space theory",
+    "Bayesian inference and Kullback-Leibler divergence"
+  ],
+  "references": [
+    {"text": "Shalev-Shwartz and Ben-David (2014). Understanding Machine Learning: From Theory to Algorithms. Cambridge University Press."},
+    {"text": "Boucheron, Lugosi and Massart (2013). Concentration Inequalities: A Nonasymptotic Theory of Independence. Oxford University Press."},
+    {"text": "Wainwright (2019). High-Dimensional Statistics: A Non-Asymptotic Viewpoint. Cambridge University Press."},
+    {"text": "Bartlett, Bousquet and Mendelson (2005). Local Rademacher complexities. Annals of Statistics."},
+    {"text": "Caponnetto and De Vito (2007). Optimal rates for the regularized least-squares algorithm. Foundations of Computational Mathematics."},
+    {"text": "Alquier (2024). User-friendly introduction to PAC-Bayes bounds. Foundations and Trends in Machine Learning.", "url": "https://arxiv.org/abs/2110.11216"},
+    {"text": "Zhang, Bengio, Hardt, Recht and Vinyals (2017). Understanding deep learning requires rethinking generalization. ICLR.", "url": "https://arxiv.org/abs/1611.03530"},
+    {"text": "Nagarajan and Kolter (2019). Uniform convergence may be unable to explain generalization in deep learning. NeurIPS.", "url": "https://arxiv.org/abs/1902.04742"}
+  ],
+  "lessons": ["01-risk-and-erm", "02-concentration", "03-uniform-convergence", "04-fast-rates-and-lower-bounds", "05-kernels-and-rkhs", "06-pac-bayes", "07-deep-networks"]
+}

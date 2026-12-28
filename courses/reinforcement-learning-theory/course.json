@@ -1,0 +1,23 @@
+{
+  "id": "reinforcement-learning-theory",
+  "title": "Reinforcement learning as stochastic control and inference",
+  "subtitle": "Bellman operators to DPO",
+  "description": "The theory of sequential decision making: dynamic programming, stochastic approximation, instability under function approximation, policy gradients, regret, and control as Bayesian inference.",
+  "level": "Advanced",
+  "order": 2,
+  "prerequisites": [
+    "Markov chains, martingales and conditional expectation",
+    "Linear algebra and elementary ODE stability",
+    "Bayesian inference and Fisher information"
+  ],
+  "references": [
+    {"text": "Puterman (1994), Markov Decision Processes, Wiley"},
+    {"text": "Bertsekas and Tsitsiklis (1996), Neuro-Dynamic Programming, Athena Scientific"},
+    {"text": "Borkar (2008), Stochastic Approximation: A Dynamical Systems Viewpoint"},
+    {"text": "Sutton and Barto (2018), Reinforcement Learning: An Introduction, 2nd ed.", "url": "http://incompleteideas.net/book/the-book-2nd.html"},
+    {"text": "Lattimore and Szepesvári (2020), Bandit Algorithms, Cambridge University Press", "url": "https://tor-lattimore.com/downloads/book/book.pdf"},
+    {"text": "Agarwal, Jiang, Kakade and Sun, Reinforcement Learning: Theory and Algorithms (draft monograph)", "url": "https://rltheorybook.github.io/"},
+    {"text": "Levine (2018), Reinforcement learning and control as probabilistic inference: tutorial and review", "url": "https://arxiv.org/abs/1805.00909"}
+  ],
+  "lessons": ["01-bellman-operators", "02-value-and-policy-iteration", "03-stochastic-approximation", "04-q-learning-deadly-triad", "05-policy-gradients", "06-bandits", "07-exploration-in-mdps", "08-control-as-inference"]
+}

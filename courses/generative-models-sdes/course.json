@@ -1,0 +1,20 @@
+{
+ "id": "generative-models-sdes",
+ "title": "Diffusion, flows and transport",
+ "subtitle": "Generative modelling as applied mathematics and statistics",
+ "description": "Normalising flows, Langevin dynamics, score matching, diffusion models, flow matching and Bayesian inverse problems, with the assumptions stated.",
+ "level": "Graduate",
+ "order": 3,
+ "prerequisites": ["ODEs, vector calculus and some PDEs", "Brownian motion and Ito calculus at an informal level", "Bayesian inference and MCMC"],
+ "references": [
+  {"text": "Chen, Rubanova, Bettencourt and Duvenaud (2018). Neural ordinary differential equations.", "url": "https://arxiv.org/abs/1806.07366"},
+  {"text": "Jordan, Kinderlehrer and Otto (1998). The variational formulation of the Fokker-Planck equation. SIAM J. Math. Anal."},
+  {"text": "Hyvarinen (2005). Estimation of non-normalized statistical models by score matching. JMLR."},
+  {"text": "Ho, Jain and Abbeel (2020). Denoising diffusion probabilistic models.", "url": "https://arxiv.org/abs/2006.11239"},
+  {"text": "Song, Sohl-Dickstein, Kingma, Kumar, Ermon and Poole (2021). Score-based generative modeling through stochastic differential equations.", "url": "https://arxiv.org/abs/2011.13456"},
+  {"text": "Chen, Chewi, Li, Li, Salim and Zhang (2023). Sampling is as easy as learning the score.", "url": "https://arxiv.org/abs/2209.11215"},
+  {"text": "Lipman, Chen, Ben-Hamu, Nickel and Le (2023). Flow matching for generative modeling.", "url": "https://arxiv.org/abs/2210.02747"},
+  {"text": "Albergo, Boffi and Vanden-Eijnden (2023). Stochastic interpolants: a unifying framework for flows and diffusions.", "url": "https://arxiv.org/abs/2303.08797"}
+ ],
+ "lessons": ["01-flows", "02-langevin-wasserstein", "03-score-matching", "04-diffusion-models", "05-probability-flow-errors", "06-flow-matching-transport", "07-conditioning-memorisation"]
+}

@@ -1,0 +1,21 @@
+{
+  "id": "neural-network-theory",
+  "title": "Neural networks for the mathematical statistician",
+  "subtitle": "Approximation, training and generalisation, stated as theorems",
+  "description": "What is actually known about neural networks: which functions they approximate and at what cost, how gradients are computed and propagated, what gradient descent finds, the Gaussian-process and kernel limits, and why interpolating models can still predict well. Theory only, with theorems, heuristics and empirical findings kept apart.",
+  "level": "Graduate; assumes strong statistics, no neural-network background",
+  "order": 1,
+  "prerequisites": [
+    "Linear algebra, asymptotics and elementary ODEs",
+    "Bayesian linear regression and Gaussian processes",
+    "Brownian motion and the Fokker-Planck equation at an informal level"
+  ],
+  "references": [
+    {"text": "Bartlett, Montanari and Rakhlin (2021). Deep learning: a statistical viewpoint. Acta Numerica.", "url": "https://arxiv.org/abs/2103.09177"},
+    {"text": "Barron (1993). Universal approximation bounds for superpositions of a sigmoidal function. IEEE Transactions on Information Theory."},
+    {"text": "Telgarsky (2016). Benefits of depth in neural networks. COLT.", "url": "https://arxiv.org/abs/1602.04485"},
+    {"text": "Jacot, Gabriel and Hongler (2018). Neural tangent kernel: convergence and generalization in neural networks. NeurIPS.", "url": "https://arxiv.org/abs/1806.07572"},
+    {"text": "Hastie, Montanari, Rosset and Tibshirani (2022). Surprises in high-dimensional ridgeless least squares interpolation. Annals of Statistics.", "url": "https://arxiv.org/abs/1903.08560"}
+  ],
+  "lessons": ["01-function-classes", "02-depth", "03-adjoint", "04-signal-propagation", "05-optimisation", "06-infinite-width", "07-implicit-regularisation", "08-double-descent"]
+}

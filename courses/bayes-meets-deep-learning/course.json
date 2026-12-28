@@ -1,0 +1,18 @@
+{
+ "id": "bayes-meets-deep-learning",
+ "title": "Where Bayes meets deep learning",
+ "subtitle": "Variational, sampling and asymptotic theory for neural models",
+ "description": "Seven lectures for a reader who already knows Bayesian theory and MCMC: variational inference, gradient estimators, variational autoencoders, Bayesian neural networks, stochastic-gradient MCMC, simulation-based inference and singular learning theory.",
+ "level": "Advanced",
+ "order": 6,
+ "prerequisites": ["Bayesian inference and MCMC at postgraduate level", "Asymptotics, linear algebra and elementary stochastic differential equations", "No deep learning assumed"],
+ "references": [
+  {"text": "Blei, Kucukelbir and McAuliffe (2017). Variational inference: a review for statisticians. JASA."},
+  {"text": "Wang and Blei (2019). Frequentist consistency of variational Bayes. JASA."},
+  {"text": "Kingma and Welling (2014). Auto-encoding variational Bayes. ICLR."},
+  {"text": "Nemeth and Fearnhead (2021). Stochastic gradient Markov chain Monte Carlo. JASA."},
+  {"text": "Cranmer, Brehmer and Louppe (2020). The frontier of simulation-based inference. PNAS."},
+  {"text": "Watanabe (2009). Algebraic Geometry and Statistical Learning Theory. Cambridge University Press."}
+ ],
+ "lessons": ["01-variational-measures", "02-gradient-estimators", "03-amortised-vae", "04-bayesian-neural-networks", "05-stochastic-gradient-mcmc", "06-simulation-based-inference", "07-singular-learning-theory"]
+}
