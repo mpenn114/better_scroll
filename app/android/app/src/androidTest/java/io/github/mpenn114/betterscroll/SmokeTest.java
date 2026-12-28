@@ -11,6 +11,7 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Rect;
+import android.os.Build;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.View;
@@ -176,9 +177,19 @@ public class SmokeTest {
     }
 
     private UiObject2 containing(String text) throws Exception {
-        Pattern part = Pattern.compile(".*" + Pattern.quote(text) + ".*", Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
-        UiObject2 found = device.wait(Until.findObject(By.text(part)), 15_000);
-        if (found == null) found = device.wait(Until.findObject(By.desc(part)), 5000);
+        return require(text, Pattern.compile(".*" + Pattern.quote(text) + ".*", Pattern.CASE_INSENSITIVE | Pattern.DOTALL));
+    }
+
+    /** Polls afresh: a WebView label that changed can stay in the accessibility cache under its old text. */
+    private UiObject2 require(String text, Pattern pattern) throws Exception {
+        UiObject2 found = null;
+        long end = SystemClock.uptimeMillis() + WAIT;
+        while (found == null && SystemClock.uptimeMillis() < end) {
+            if (Build.VERSION.SDK_INT >= 34) instrumentation.getUiAutomation().clearCache();
+            found = device.findObject(By.text(pattern));
+            if (found == null) found = device.findObject(By.desc(pattern));
+            if (found == null) SystemClock.sleep(500);
+        }
         if (found == null) shot("missing-" + text.replaceAll("[^A-Za-z]+", "-"));
         assertNotNull("not on screen: " + text, found);
         return found;
@@ -335,12 +346,7 @@ public class SmokeTest {
     }
 
     private UiObject2 find(String text) throws Exception {
-        Pattern exact = Pattern.compile(Pattern.quote(text), Pattern.CASE_INSENSITIVE);
-        UiObject2 found = device.wait(Until.findObject(By.text(exact)), WAIT);
-        if (found == null) found = device.wait(Until.findObject(By.desc(exact)), 2000);
-        if (found == null) shot("missing-" + text.replaceAll("[^A-Za-z]+", "-"));
-        assertNotNull("not on screen: " + text, found);
-        return found;
+        return require(text, Pattern.compile(Pattern.quote(text), Pattern.CASE_INSENSITIVE));
     }
 
     private Activity activity() {
