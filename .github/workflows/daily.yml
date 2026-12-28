@@ -6,6 +6,15 @@ on:
     - cron: '43 8 * * *'
     - cron: '23 13 * * *'
     - cron: '37 18 * * *'
+  # Publish edits to sources, generators or courses without waiting for the schedule.
+  push:
+    branches: [main, 'claude/**']
+    paths:
+      - 'pipeline/**'
+      - 'games_gen/**'
+      - 'courses/**'
+      - '.github/scripts/*-data.sh'
+      - '.github/workflows/daily.yml'
   workflow_dispatch:
 
 concurrency:
@@ -18,6 +27,7 @@ permissions:
 
 jobs:
   refresh:
+    if: github.event_name != 'push' || github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
