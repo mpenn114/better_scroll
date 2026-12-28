@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#f6f3ec</color>
+    <!-- Match the bg and accent tokens in app/src/styles.css -->
+    <color name="splash_bg">#f6f3ec</color>
+    <color name="splash_mark">#1f5c4d</color>
+</resources>

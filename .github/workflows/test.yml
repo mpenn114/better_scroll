@@ -1,0 +1,71 @@
+name: Tests
+
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths:
+      - 'pipeline/**'
+      - 'games_gen/**'
+      - 'courses/**'
+      - '.github/**'
+  pull_request:
+    paths:
+      - 'pipeline/**'
+      - 'games_gen/**'
+      - 'courses/**'
+      - '.github/**'
+  workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [pipeline, games_gen]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: ${{ matrix.package }}/requirements.txt
+      - run: pip install --quiet -r "$PACKAGE/requirements.txt" pytest
+        env:
+          PACKAGE: ${{ matrix.package }}
+      - run: python -m pytest -q "$PACKAGE/tests"
+        env:
+          PACKAGE: ${{ matrix.package }}
+
+  courses:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      # KaTeX from the app is used to check the maths.
+      - run: npm ci --ignore-scripts
+        working-directory: app
+      - run: |
+          pip install --quiet pyyaml pytest
+          python -m pytest -q courses/tests
+          python courses/build_courses.py --out out/courses.json
