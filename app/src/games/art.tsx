@@ -1,6 +1,7 @@
 import type { GameId } from '../lib/types';
 
 export const CROWN = 'M3.2 8.2l4.6 3.6L12 5.2l4.2 6.6 4.6-3.6-1.7 9.3H4.9z';
+export const SHIRT = 'M10 2L2 7l3 7 4-1.5V26h14V12.5l4 1.5 3-7-8-5c-1 2.5-3 3.500-6 3.500S11 4.500 10 2z';
 export const TRIANGLE = 'M12 4.4c.5 0 .9.25 1.15.7l7.4 12.9c.5.9-.1 2-1.15 2H4.6c-1.05 0-1.65-1.1-1.15-2l7.4-12.9c.25-.45.65-.7 1.15-.7z';
 
 export function CrownGlyph({ className }: { className?: string }) {
@@ -36,10 +37,11 @@ export function Motif({ id }: { id: GameId }) {
         <path className="m-path" d="M13 13h22v11H13v11h22" />
         <circle cx="13" cy="13" r="5" className="m-ink" /><circle cx="35" cy="35" r="5" className="m-ink" />
       </>}
-      {id === 'sudoku' && <>
-        <path className="m-thin" d="M19.300 8v32M28.600 8v32M8 16h32M8 32h32" />
-        <path className="m-line" d="M8 8h32v32H8zM8 24h32" />
-        <text x="13.700" y="15">4</text><text x="33.500" y="23">2</text><text x="24" y="39">6</text>
+      {id === 'lineup' && <>
+        <path className="m-thin" d="M8 7h32v34H8zM8 24h32M18 7v5h12V7M18 41v-5h12v5" />
+        {[[24, 35], [15, 27], [33, 27], [24, 19], [15, 11], [33, 11]].map(([x, y]) => (
+          <path key={`${x}${y}`} className="m-ink" transform={`translate(${x - 5} ${y - 4.5}) scale(.31)`} d={SHIRT} />
+        ))}
       </>}
       {id === 'chess' && <>
         {[0, 1, 2, 3].flatMap((r) => [0, 1, 2, 3].map((c) => cell(8 + c * 8, 8 + r * 8, 8, (r + c) % 2 ? 'var(--g-sq-d)' : 'var(--g-sq-l)')))}

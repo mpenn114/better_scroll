@@ -88,22 +88,8 @@
   background: var(--ink); color: var(--surface); font: 700 19px var(--serif); box-shadow: 0 0 0 2px var(--surface); }
 .g-over .g-wall { stroke: var(--rule); stroke-width: 7px; stroke-linecap: round; }
 
-.g-board .g-cell.given, .g-board .g-cell.entry { font-size: clamp(26px, 8.5vw, 38px); font-family: var(--serif); }
-.g-board .g-cell.given { font-weight: 700; }
-.g-board .g-cell.entry { color: var(--accent); }
-.g-board:not(.g-chessboard) .g-cell.peer { background: color-mix(in srgb, var(--accent) 9%, var(--surface)); }
-.g-board:not(.g-chessboard) .g-cell.given.peer { background: color-mix(in srgb, var(--accent) 16%, color-mix(in srgb, var(--ink) 9%, var(--surface))); }
-.g-board:not(.g-chessboard) .g-cell.sel { background: color-mix(in srgb, var(--accent) 30%, var(--surface)); }
-.g-board .g-cell.entry.bad, .g-board .g-cell.given.bad { color: var(--bad); }
-.g-notes { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; font: 12px/1.5 var(--sans); color: var(--ink-2); }
-.g-notes i { font-style: normal; text-align: center; min-height: 1.5em; }
-.g-pad { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
-.g-pad .g-btn { min-width: 0; padding: 0; min-height: 54px; font: 600 26px var(--serif); }
-.g-pad.pencil .g-btn { color: var(--ink-2); font-weight: 400; border-style: dashed; }
-
 .g-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .g-btn { flex: 1 1 0; min-height: 48px; min-width: 56px; padding: 0 8px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); font-size: 15px !important; }
-.g-pad .g-btn { font: 600 26px var(--serif) !important; }
 .g-btn:active:not(:disabled) { background: var(--line); }
 .g-btn.primary { background: var(--accent); color: var(--accent-ink) !important; border-color: var(--accent); font-weight: 600; }
 .g-check { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; margin-top: 6px; font-size: 14px; color: var(--ink-2); }
@@ -204,3 +190,87 @@
   .game .g-title { padding-bottom: 8px; margin-bottom: 10px; }
   .game .g-title p { margin-top: 1px; }
 }
+
+/* Team Sheet */
+.g-programme { text-align: center; margin-bottom: 12px; }
+.g-programme p { margin: 0; }
+.g-comp, .g-label { display: block; font-size: 11px; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-2); }
+.g-fixture { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; font: 600 17px/1.25 var(--serif); margin: 6px 0 4px; }
+.g-fixture span:first-child { text-align: right; } .g-fixture span:last-child { text-align: left; }
+.g-fixture .ours { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 3px; text-underline-offset: 4px; }
+.g-fixture b { font-size: 22px; white-space: nowrap; border-inline: 1px solid var(--line); padding: 0 10px; }
+.g-venue { font-size: 12.5px; color: var(--ink-2); }
+.games .g-ask { font: italic 16px var(--serif); margin-top: 8px; }
+
+.g-match { display: flex; flex-direction: column; gap: 8px; }
+.g-pitch { position: relative; width: 100%; aspect-ratio: 100 / 118; container-type: size; background: color-mix(in srgb, var(--t-football) 11%, var(--surface));
+  border: 1px solid var(--line); border-radius: 4px; }
+.g-pitch > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.g-pitch > svg path { fill: none; stroke: color-mix(in srgb, var(--t-football) 45%, transparent); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.games button.g-shirt { display: flex; flex-direction: column; align-items: center; width: 64px; padding: 0; border: 0; background: none; min-height: 44px; }
+.g-pitch .g-shirt { position: absolute; width: 23cqw; max-width: 96px; pointer-events: auto; transform: translate(-50%, -50%); }
+.g-shirt svg { width: 34px; height: 30px; overflow: visible; flex: none; }
+.g-pitch .g-shirt svg { height: min(34px, 10cqh); width: auto; aspect-ratio: 32 / 28; }
+.g-shirt path { fill: var(--surface); stroke: var(--ink); stroke-width: 1.2; stroke-linejoin: round; }
+.g-shirt text { font: 700 12.5px var(--sans); fill: var(--ink); text-anchor: middle; }
+.g-shirt.found path { fill: var(--accent); stroke: var(--accent); } .g-shirt.found text { fill: var(--accent-ink); }
+.g-shirt.missed path { fill: var(--line); stroke: var(--ink-2); stroke-dasharray: 3 2; }
+.g-shirt.sel path { stroke: var(--t-tech); stroke-width: 3; }
+.g-shirt.found svg { animation: g-pop .22s ease-out; }
+.g-tag { max-width: 125%; text-align: center; font-size: 10.5px; font-weight: 600; line-height: 1.35; padding: 0 3px; border-radius: 3px; }
+.g-pitch .g-tag:not(:empty) { background: color-mix(in srgb, var(--surface) 82%, transparent); }
+.g-tag.hint { font-weight: 400; font-style: italic; color: var(--ink-2); }
+.g-pitch .g-tag.hint:not(:has(+ .g-pips)) { background: none; }
+.g-pips { display: flex; gap: 3px; margin-top: 1px; }
+.g-pips i { width: 4px; height: 4px; border-radius: 50%; background: var(--t-cricket); }
+.g-subs > div { display: flex; flex-wrap: wrap; justify-content: center; border-block: 1px solid var(--line); padding: 4px 0; }
+.g-subs > .g-label { text-align: center; margin-bottom: 3px; }
+.g-sub { flex: 1 1 0; min-width: 56px; max-width: 90px; text-align: center; }
+.g-sub .g-shirt { width: 100% !important; }
+.g-sub em { display: block; font-size: 10.5px; color: var(--ink-2); font-style: normal; }
+
+.g-dock { background: var(--bg); padding: 2px 0 6px; }
+.g-note { display: flex; justify-content: space-between; gap: 8px; margin: 0 0 4px; font-size: 12.5px; color: var(--ink-2); min-height: 1.4em; }
+.g-note span:last-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.g-note.good span:first-child { color: var(--good); font-weight: 600; }
+.g-note.warn span:first-child { color: var(--bad); }
+.g-entry { display: flex; gap: 8px; }
+.g-entry input { flex: 1; min-width: 0; min-height: 46px; padding: 0 12px; font: 16px var(--sans); color: var(--ink); background: var(--surface); border: 1.5px solid var(--ink-2); border-radius: var(--r); }
+.g-entry input:focus { outline: 2px solid var(--accent); border-color: var(--accent); }
+.g-entry .g-btn { flex: 0 0 76px; min-height: 46px; }
+
+.g-sheet { border: 1px solid var(--ink-2); border-radius: var(--r); background: var(--surface); padding: 0 12px 10px; margin-bottom: 6px; max-height: 38vh; overflow-y: auto; overscroll-behavior: contain; }
+.g-sheet header { display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; background: var(--surface); }
+.g-sheet header strong { font: 600 16px var(--serif); text-transform: capitalize; }
+.games .g-x { border: 0; background: none; width: 44px; height: 40px; margin-right: -12px; font-size: 22px; }
+.g-sheet p { margin: 2px 0 8px; font-size: 15px; }
+.g-career { list-style: none; margin: 0 0 8px; padding: 0 0 0 12px; border-left: 2px solid var(--accent); font-size: 14px; }
+.g-career li { display: flex; gap: 10px; padding: 1px 0; position: relative; }
+.g-career li::before { content: ''; position: absolute; left: -16.5px; top: 8px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.g-career span { flex: 0 0 90px; white-space: nowrap; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.games .g-buy { display: block; width: 100%; font-weight: 600; position: sticky; bottom: 0; }
+.g-buy small { display: block; font-weight: 400; font-size: 11px; color: var(--ink-2); }
+
+/* Keyboard up: the match takes over the visible viewport, pitch flexing to fit. */
+.games > .g-match.docked { position: fixed; left: 0; right: 0; z-index: 20; margin: 0; padding: 0 8px; gap: 4px; background: var(--bg); max-width: 520px; margin-inline: auto; }
+.docked .g-strip { display: flex; justify-content: space-between; align-items: center; font: 600 13px var(--serif); padding-top: env(safe-area-inset-top); }
+.g-strip span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.games .g-strip button { border: 0; background: none; color: var(--accent); min-height: 32px; padding: 0 4px 0 12px; font-size: 13px; }
+.docked .g-pitch { flex: 1; min-height: 0; aspect-ratio: auto; }
+.docked .g-subs > .g-label, .docked .g-sub em { display: none; }
+.docked .g-subs > div { flex-wrap: nowrap; padding: 2px 0; }
+.docked .g-sub .g-shirt { min-height: 0; } .docked .g-sub .g-shirt svg { height: 22px; width: 26px; }
+.docked .g-dock { position: relative; }
+/* the hint sheet floats over the pitch, which keeps its size */
+.docked.short .g-sheet { position: absolute; left: 0; right: 0; bottom: 100%; margin: 0; max-height: 200px; box-shadow: 0 -4px 14px color-mix(in srgb, var(--ink) 18%, transparent); }
+.docked .g-tag { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; }
+.docked .g-pitch .g-shirt { min-height: 0; }
+.docked .g-pitch .g-shirt svg { height: clamp(20px, 10cqh, 34px); }
+.docked .g-pips { display: none; }
+
+.g-teamsheet { list-style: none; padding: 0; border-top: 1px solid var(--line); margin-top: 16px; }
+.g-teamsheet li { display: grid; grid-template-columns: 28px 1fr 28px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.g-teamsheet li > :first-child { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.g-teamsheet li > :last-child { text-align: right; color: var(--ink-2); }
+.g-teamsheet li > .won:last-child { color: var(--good); font-weight: 700; }
+.g-teamsheet li.sub { font-style: italic; }

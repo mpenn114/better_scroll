@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { ChessPuzzle, CrownsPuzzle, DuoPuzzle, SudokuPuzzle, TrailPuzzle } from '../../lib/types';
+import type { ChessPuzzle, CrownsPuzzle, DuoPuzzle, TrailPuzzle } from '../../lib/types';
 import * as crowns from './crowns';
 import * as duo from './duo';
 import * as trail from './trail';
-import * as sudoku from './sudoku';
+import { guess, isComplete, rows, score, surname } from './lineup';
 import { judge } from './chess';
 import { calibration, intervalScore, mass, probabilityScore } from './posterior';
 import { available, formatTime, shareText, streak } from './days';
@@ -45,12 +45,38 @@ describe('trail', () => {
     expect(trail.hint(p, [0, 2])).toEqual([0, 1]);
   });
 });
-describe('sudoku', () => {
-  const sol = [1,2,3,4,5,6, 4,5,6,1,2,3, 2,3,4,5,6,1, 5,6,1,2,3,4, 3,4,5,6,1,2, 6,1,2,3,4,5];
-  const p: SudokuPuzzle = { givens: Array(36).fill(null), solution: sol };
-  it('completes and flags conflicts', () => {
-    expect(sudoku.isSolved(p, sol)).toBe(true);
-    expect(sudoku.conflicts([1, 1, ...Array(34).fill(null)])).toEqual(new Set([0, 1]));
+describe('lineup', () => {
+  const pl = (name: string, ...accept: string[]) => ({ name, accept, started: true, position: 'MF' as const, nationality: '', career: [], initials: '' });
+  const side = [pl('David Silva', 'silva'), pl('Bernardo Silva', 'silva', 'bernardo'), pl('Martin Ødegaard', 'odegaard'),
+    pl('Kevin De Bruyne', 'de bruyne'), pl('Jan Kane', 'kane'), pl('Ed Lane', 'lane'), pl('Trent Alexander-Arnold', 'alexander arnold')];
+  const g = (q: string, known: number[] = []) => guess(q, side, new Set(known));
+  it('normalises case, accents and punctuation', () => {
+    expect(g('ODEGAARD')).toEqual({ kind: 'found', index: 2 });
+    expect(g('Alexander Arnold')).toEqual({ kind: 'found', index: 6 });
+    expect(g('debruyne')).toEqual({ kind: 'found', index: 3 });
+  });
+  it('tolerates typos only on long enough, unambiguous names', () => {
+    expect(g('odegard')).toEqual({ kind: 'found', index: 2 });
+    expect(g('alexandr arnld')).toEqual({ kind: 'found', index: 6 });
+    expect(g('kene')).toEqual({ kind: 'wrong' });
+    expect(g('sane')).toEqual({ kind: 'wrong' });
+  });
+  it('asks which of two shared surnames, and reports repeats', () => {
+    expect(g('silva')).toEqual({ kind: 'ambiguous' });
+    expect(g('silvq')).toEqual({ kind: 'ambiguous' });
+    expect(g('d silva')).toEqual({ kind: 'found', index: 0 });
+    expect(g('silva', [0])).toEqual({ kind: 'found', index: 1 });
+    expect(g('kane', [4])).toEqual({ kind: 'already', index: 4 });
+  });
+  it('spaces formation lines evenly, goalkeeper at the bottom', () => {
+    const at = (y: number) => ({ ...side[0], y });
+    expect(rows([at(0.04), at(0.3), at(0.9)])).toEqual([1, 0.5, 0]);
+  });
+  it('scores by hint level', () => {
+    const s = { found: [0, 1], level: [0, 2, 4, 0], wrong: 3 };
+    expect(score(s, 4)).toBe(38);
+    expect(isComplete(s, 4)).toBe(false);
+    expect(surname(side[3])).toBe('De Bruyne');
   });
 });
 describe('chess', () => {

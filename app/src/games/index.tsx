@@ -1,27 +1,36 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { DailyGames, GameId, Games } from '../lib/types';
-import { GAMES } from './meta';
+import { gamesFor } from './meta';
 import { Motif } from './art';
 import { getRec, getVersion, keyOf, loadProgress, solvedDates, subscribe, type Rec } from './progress';
 import { available, formatTime, localDate, longDate, streak } from './logic/days';
 import Crowns from './Crowns';
 import Duo from './Duo';
 import Trail from './Trail';
-import Sudoku from './Sudoku';
+import Lineup from './Lineup';
 import ChessGame from './ChessGame';
 import Posterior from './Posterior';
+import { score as lineupScore, type LineupState } from './logic/lineup';
 import './games.css';
 
 export { loadProgress, subscribe };
 
+// A regenerated line-up is a new match, so its progress is kept under the match id.
+const recFor = (day: DailyGames, id: GameId) =>
+  getRec(keyOf(day.date, id) + (id === 'lineup' ? `|${day.lineup.matchId}` : ''));
+
 export function getTodayStatus(games: Games | null): { id: GameId; name: string; done: boolean }[] {
   const day = games ? available(games.days, localDate())[0] : undefined;
   if (!day) return [];
-  return GAMES.map(({ id, name }) => ({ id, name, done: !!getRec(keyOf(day.date, id))?.done }));
+  return gamesFor(day).map(({ id, name }) => ({ id, name, done: !!recFor(day, id)?.done }));
 }
 
 function status(r: Rec | undefined, id: GameId): string {
   if (!r) return 'New';
+  if (r.done && id === 'lineup') {
+    const data = r.data as LineupState;
+    return `Score ${lineupScore(data, data.level.length)}`;
+  }
   if (r.done && id === 'posterior') {
     const { results } = r.data as { results: { score: number }[] };
     return `Score ${Math.round(results.reduce((sum, x) => sum + x.score, 0) / results.length)}`;
@@ -39,7 +48,7 @@ function Play({ id, day, onBack }: { id: GameId; day: DailyGames; onBack: () => 
     case 'crowns': return <Crowns {...props} puzzle={day.crowns} />;
     case 'duo': return <Duo {...props} puzzle={day.duo} />;
     case 'trail': return <Trail {...props} puzzle={day.trail} />;
-    case 'sudoku': return <Sudoku {...props} puzzle={day.sudoku} />;
+    case 'lineup': return <Lineup {...props} puzzle={day.lineup} />;
     case 'chess': return <ChessGame {...props} puzzle={day.chess} />;
     case 'posterior': return <Posterior {...props} puzzle={day.posterior} />;
   }
@@ -70,17 +79,18 @@ export default function GamesScreen({ games, openGame, onOpenGame }: {
   if (openGame) return <Play key={keyOf(day.date, openGame)} id={openGame} day={day} onBack={() => onOpenGame(null)} />;
 
   const earlier = days.filter((d) => d.date < today);
-  const solved = GAMES.filter((g) => getRec(keyOf(day.date, g.id))?.done).length;
+  const list = gamesFor(day);
+  const solved = list.filter((g) => recFor(day, g.id)?.done).length;
   return (
     <div className="games g-hub">
       <div className="g-title">
         <h1>Puzzles</h1>
-        <p>{longDate(day.date)} · {solved} of 6 done</p>
+        <p>{longDate(day.date)} · {solved} of {list.length} done</p>
       </div>
       {day !== days[0] && <button className="g-link" onClick={() => pick(null)}>&#8592; Latest puzzles</button>}
       <ul className="g-list">
-        {GAMES.map((g) => {
-          const r = getRec(keyOf(day.date, g.id));
+        {list.map((g) => {
+          const r = recFor(day, g.id);
           const run = streak(solvedDates(g.id), today);
           return (
             <li key={g.id}>
@@ -105,7 +115,7 @@ export default function GamesScreen({ games, openGame, onOpenGame }: {
               <li key={d.date}>
                 <button aria-current={d === day} onClick={() => pick(d === days[0] ? null : d.date)}>
                   <span>{longDate(d.date)}</span>
-                  <span className="g-dim">{GAMES.filter((g) => getRec(keyOf(d.date, g.id))?.done).length}/6</span>
+                  <span className="g-dim">{gamesFor(d).filter((g) => recFor(d, g.id)?.done).length}/{gamesFor(d).length}</span>
                 </button>
               </li>
             ))}

@@ -7,13 +7,13 @@ import { solvedDates, type Rec } from './progress';
 
 export interface GameProps<P> { puzzle: P; date: string; storeKey: string; onBack: () => void }
 
-export function Shell({ id, date, rec, time, onBack, summary, children }: {
-  id: GameId; date: string; rec: Rec<unknown>; time: number; onBack: () => void; summary?: string; children: ReactNode;
+export function Shell({ id, date, rec, time, onBack, summary, share: shareLine, heading, children }: {
+  id: GameId; date: string; rec: Rec<unknown>; time: number; onBack: () => void; summary?: string; share?: string; heading?: string; children: ReactNode;
 }) {
   const game = GAMES.find((g) => g.id === id)!;
   const [note, setNote] = useState('');
   async function share() {
-    const text = shareText(game.name, date, rec.elapsed, rec.hints, rec.revealed, summary);
+    const text = shareText(game.name, date, rec.elapsed, rec.hints, rec.revealed, shareLine ?? summary);
     try {
       if ((await Share.canShare()).value) await Share.share({ text });
       else { await navigator.clipboard.writeText(text); setNote('Copied to clipboard'); }
@@ -36,7 +36,7 @@ export function Shell({ id, date, rec, time, onBack, summary, children }: {
       {children}
       {rec.done && (
         <section className="g-done" aria-live="polite">
-          <h2>{rec.revealed ? 'Solution shown' : id === 'posterior' ? 'Complete' : 'Solved'}</h2>
+          <h2>{rec.revealed ? 'Solution shown' : id === 'posterior' ? 'Complete' : heading ?? 'Solved'}</h2>
           <dl>
             <div><dt>Time</dt><dd>{formatTime(rec.elapsed)}</dd></div>
             <div><dt>Hints</dt><dd>{rec.hints}</dd></div>
