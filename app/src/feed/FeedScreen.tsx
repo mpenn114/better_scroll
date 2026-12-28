@@ -5,10 +5,11 @@ import { toast } from '../components/toast';
 import { SESSION_SIZE } from '../config';
 import { ago, TOPIC_NAMES, topicColour } from '../lib/format';
 import * as R from '../lib/recommender';
-import { get, markSeen, mute, openItem, record, refresh, undoHide, useStore } from '../lib/store';
+import { get, markSeen, mute, lessLike, openItem, record, refresh, toggleSave, undoHide, useStore } from '../lib/store';
 import type { Feed, FeedItem, GameId, Topic } from '../lib/types';
 import { CourseCard, GameCard, ItemCard, type Variant } from './cards';
 import { compose, teasers, type Entry, type GameStatus, type Teaser } from './compose';
+import { shareItem } from './share';
 
 interface Session { feed: Feed; seed: number; hidden: Set<string>; seen: Set<string>; teasers: Teaser[]; games: GameStatus[] }
 
@@ -52,6 +53,12 @@ export function FeedScreen({ gameStatus, onLesson, onGame }: Props) {
   useEffect(() => {
     if (s.ready && s.feed && (!session || (stale && (scroller.current?.scrollTop ?? 0) < 40))) start();
   }, [s.ready, s.feed, session, stale, start]);
+
+  // The games code loads after first paint, so today's puzzles can arrive after the session starts.
+  useEffect(() => {
+    if (session && !session.games.length && gameStatus.some((g) => !g.done))
+      setSession({ ...session, games: gameStatus.filter((g) => !g.done) });
+  }, [session, gameStatus]);
 
   const ranked = useMemo(() => {
     if (!session) return [];
@@ -232,6 +239,15 @@ export function FeedScreen({ gameStatus, onLesson, onGame }: Props) {
             <div className="menu">
               <button onClick={() => setSheet({ ...sheet, why: true })}>Why this?</button>
               <button onClick={() => { void openItem(sheet.item); setSheet(null); }}>Open</button>
+              {sheet.item.kind !== 'paper' && !sheet.item.image && (
+                <>
+                  <button onClick={() => { toggleSave(sheet.item); setSheet(null); toast(s.saved[sheet.item.id] ? 'Removed from saved.' : 'Saved. Find it in You.'); }}>
+                    {s.saved[sheet.item.id] ? 'Remove from saved' : 'Save'}
+                  </button>
+                  <button onClick={() => { lessLike(sheet.item); setSheet(null); }}>Less like this</button>
+                  <button onClick={() => { record(sheet.item, 'share'); void shareItem(sheet.item); setSheet(null); }}>Share</button>
+                </>
+              )}
               <button onClick={() => { mute(sheet.item.source, sheet.item.sourceName); setSheet(null); toast(`Muted ${sheet.item.sourceName}. Undo in You.`); }}>
                 Mute {sheet.item.sourceName}
               </button>

@@ -24,14 +24,15 @@ const sumOf = (r: Partial<Record<string, number>>) => Object.values(r).reduce<nu
 const s = (n: number) => (n === 1 ? '' : 's');
 
 /** Labelled horizontal bars; the value is printed, so colour carries nothing on its own. */
-function Bars({ rows }: { rows: { key: string; label: string; value: number; text: string; colour?: string }[] }) {
-  const max = Math.max(1e-9, ...rows.map((r) => r.value));
+/** With `share`, values are fractions and each bar is drawn against a full 0 to 100% track. */
+function Bars({ rows, share }: { share?: boolean; rows: { key: string; label: string; value: number; text: string; colour?: string }[] }) {
+  const max = share ? 1 : Math.max(1e-9, ...rows.map((r) => r.value));
   return (
     <ul className="bars">
       {rows.map((r) => (
         <li key={r.key}>
           <span>{r.label}</span>
-          <span className="track">{r.value > 0 && <i style={{ width: `${(100 * r.value) / max}%`, background: r.colour }} />}</span>
+          <span className={share ? 'track full' : 'track'}>{r.value > 0 && <i style={{ width: `${(100 * r.value) / max}%`, background: r.colour }} />}</span>
           <b>{r.text}</b>
         </li>
       ))}
@@ -161,7 +162,7 @@ export function StatsView({ readLog }: { readLog: ReadEntry[] }) {
           {finish.length > 0 && (
             <>
               <h3 className="sect">Finish rate by topic</h3>
-              <Bars rows={finish.map((t) => {
+              <Bars share rows={finish.map((t) => {
                 const { full, n: m } = r.topics[t]!;
                 const enough = m >= MIN_N_FOR_RATE;
                 return { key: t, label: TOPIC_NAMES[t], value: enough ? full / m : 0, text: enough ? `${Math.round((100 * full) / m)}% of ${m}` : `n = ${m}`, colour: topicColour(t) };
@@ -186,7 +187,7 @@ export function StatsView({ readLog }: { readLog: ReadEntry[] }) {
           {totalOpened > 0 && (
             <>
               <h3 className="sect">Opened, by topic</h3>
-              <Bars rows={opened.map((x) => ({ key: x.t, label: TOPIC_NAMES[x.t], value: x.n, text: `${Math.round((100 * x.n) / totalOpened)}%`, colour: topicColour(x.t) }))} />
+              <Bars share rows={opened.map((x) => ({ key: x.t, label: TOPIC_NAMES[x.t], value: x.n / totalOpened, text: `${Math.round((100 * x.n) / totalOpened)}%`, colour: topicColour(x.t) }))} />
               <p className="note">Cards seen {sumOf(u.byTopic.seen)}, liked {sumOf(u.byTopic.liked)}, saved {sumOf(u.byTopic.saved)}.</p>
             </>
           )}
@@ -200,9 +201,13 @@ export function StatsView({ readLog }: { readLog: ReadEntry[] }) {
           </div>
         </>
       )}
+      <p className="note">
+        Clearing removes recorded time and reading figures only. It keeps chapters read and your streak, puzzle history, lesson
+        progress, saved and liked items, and what the feed has learned about you.
+      </p>
       {confirm ? (
         <div className="confirm">
-          <p>Delete recorded time and reading figures? Chapters and puzzle history are kept.</p>
+          <p>Delete recorded time and reading figures?</p>
           <button className="btn danger" onClick={() => { void clearUsage(); clearReading(); setConfirm(false); setCleared((c) => c + 1); }}>Clear stats</button>
           <button className="btn" onClick={() => setConfirm(false)}>Keep them</button>
         </div>

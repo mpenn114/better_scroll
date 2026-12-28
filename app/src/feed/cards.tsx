@@ -41,8 +41,13 @@ export const ItemCard = memo(function ItemCard({ item, variant, liked, saved, on
       <button className="title-btn" onClick={() => void openItem(item)}>{paper ? <MathText text={item.title} /> : item.title}</button>
     </h2>
   );
+  const like = (
+    <button className="icon-btn like" aria-pressed={liked} aria-label="Like" onClick={() => toggleLike(item)}><HeartIcon filled={liked} /></button>
+  );
+  // Text-only feed items: like and overflow sit beside the headline; the rest is in the overflow sheet.
+  const tight = variant === 'compact' && !!onMore;
   return (
-    <article className={`card card-${variant}`} data-id={item.id} onClick={open}>
+    <article className={`card card-${variant}${tight ? ' card-tight' : ''}`} data-id={item.id} onClick={open}>
       {variant === 'lead' && item.image && <Picture className="lead-img" src={item.image} />}
       <Kicker topic={item.topic}>
         {item.sourceName} · <time dateTime={item.publishedAt}>{ago(item.publishedAt)}</time>
@@ -52,6 +57,14 @@ export const ItemCard = memo(function ItemCard({ item, variant, liked, saved, on
         <div className="story-row">
           <div>{title}</div>
           <Picture className="thumb" src={item.image} />
+        </div>
+      ) : tight ? (
+        <div className="tight-row">
+          {title}
+          <div className="actions">
+            {like}
+            <button className="icon-btn" aria-label="More options" onClick={() => onMore(item)}><MoreIcon /></button>
+          </div>
         </div>
       ) : title}
       {paper && authors.length > 0 && (
@@ -83,14 +96,14 @@ export const ItemCard = memo(function ItemCard({ item, variant, liked, saved, on
           ))}
         </p>
       ) : null}
-      <div className="actions">
-        <button className="icon-btn like" aria-pressed={liked} aria-label="Like" onClick={() => toggleLike(item)}><HeartIcon filled={liked} /></button>
+      {!tight && <div className="actions">
+        {like}
         <button className="icon-btn save" aria-pressed={saved} aria-label="Save" onClick={() => toggleSave(item)}><BookmarkIcon filled={saved} /></button>
         {onMore && <button className="icon-btn" aria-label="Less like this" onClick={() => lessLike(item)}><LessIcon /></button>}
         <span className="spacer" />
         <button className="icon-btn" aria-label="Share" onClick={() => { record(item, 'share'); void shareItem(item); }}><ShareIcon /></button>
         {onMore && <button className="icon-btn" aria-label="More options" onClick={() => onMore(item)}><MoreIcon /></button>}
-      </div>
+      </div>}
     </article>
   );
 });

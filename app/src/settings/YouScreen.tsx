@@ -10,11 +10,12 @@ import { openInBrowser } from '../lib/open';
 import { getJSON } from '../lib/storage';
 import { checkBackup, refresh, restoreBackup, setGate, setSettings, unmute, useStore, type Backup } from '../lib/store';
 import { exportBackup } from './backup';
+import { Credits } from './Credits';
 import { ModelView } from './ModelView';
 import { GATE_HINT, TopicLevels } from './Onboarding';
 import { StatsView } from './StatsView';
 
-type Sub = 'saved' | 'model' | 'stats' | null;
+type Sub = 'saved' | 'model' | 'stats' | 'credits' | null;
 
 export function YouScreen({ active }: { active: boolean }) {
   const { settings, saved, liked, model } = useStore();
@@ -109,6 +110,9 @@ export function YouScreen({ active }: { active: boolean }) {
             </div>
           </section>
           <section>
+            {nav('credits', 'Credits and sources', 'Data, texts, fonts and licences')}
+          </section>
+          <section>
             <h2>App updates</h2>
             <p className="note">New versions are APK files on GitHub. This link opens your browser, which can download them.</p>
             <button className="btn" onClick={() => openInBrowser(RELEASES_URL)}>Get updates in browser</button>
@@ -119,6 +123,7 @@ export function YouScreen({ active }: { active: boolean }) {
       {sub && (
         <Page label="You" onBack={() => setSub(null)}>
           {sub === 'model' && <ModelView />}
+          {sub === 'credits' && <Credits />}
           {sub === 'stats' && <StatsView readLog={readLog} />}
           {sub === 'saved' && (
             <div className="saved">

@@ -5,17 +5,23 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useS
 import { BibleIcon, FeedIcon, LearnIcon, LockIcon, PlayIcon, YouIcon } from './components/icons';
 import { clearToast, toast } from './components/toast';
 import { Sheet, Switch } from './components/ui';
-import { LearnScreen, type LearnRoute } from './courses/LearnScreen';
+import type { LearnRoute } from './courses/LearnScreen';
 import { FeedScreen } from './feed/FeedScreen';
-import GamesScreen, { getTodayStatus, loadProgress, subscribe } from './games';
-import { getVersion } from './games/progress';
+import { getVersion, loadProgress, subscribe } from './games/progress';
 import { goBack, useBack } from './lib/back';
+import { loadRenderer } from './lib/Markdown';
 import { readerOpen } from './lib/open';
 import { evaluateGate, flush, get, releaseGate, setGate, setSettings, unlock, useStore } from './lib/store';
 import type { GameId } from './lib/types';
 import { setSection, type Section } from './lib/usage';
 import { GATE_HINT, Onboarding } from './settings/Onboarding';
 import { YouScreen } from './settings/YouScreen';
+
+// Kept out of the first load. The renderer is awaited so that a lesson's saved scroll position still applies.
+const LearnScreen = lazy(() => Promise.all([import('./courses/LearnScreen'), loadRenderer()]).then(([m]) => ({ default: m.LearnScreen })));
+type GamesModule = typeof import('./games');
+const loadGames = () => Promise.all([import('./games'), loadRenderer()]).then(([m]) => m);
+const loading = <div className="skeleton" role="status" aria-label="Loading"><div><i /><i /><i /></div></div>;
 
 let bibleBack: (() => boolean) | null = null;
 const BibleScreen = lazy(() => import('./bible').then((m) => ((bibleBack = m.handleBack), m)));
@@ -56,7 +62,14 @@ export function App() {
 
   const gamesVersion = useSyncExternalStore(subscribe, getVersion);
   useEffect(() => void loadProgress(), []);
-  const gameStatus = useMemo(() => getTodayStatus(s.games), [s.games, gamesVersion, tab]);
+  const [play, setPlay] = useState<GamesModule | null>(null);
+  const started = s.ready && s.settings.onboarded;
+  useEffect(() => {
+    if (!started) return;
+    const t = setTimeout(() => void loadGames().then(setPlay).catch(() => {}), 200);
+    return () => clearTimeout(t);
+  }, [started]);
+  const gameStatus = useMemo(() => play?.getTodayStatus(s.games) ?? [], [play, s.games, gamesVersion, tab]);
 
   if (!visited.has(tab) && s.ready && s.settings.onboarded) setVisited(new Set(visited).add(tab));
   useEffect(() => setSection(tab), [tab]);
@@ -129,8 +142,8 @@ export function App() {
       <div className="screens">
         {screen('feed', '', <FeedScreen gameStatus={gameStatus} onGame={(id) => { setGame(id); setTab('play'); }}
           onLesson={(courseId, lessonId) => { setLearn({ courseId, lessonId }); setTab('learn'); }} />)}
-        {screen('learn', '', <LearnScreen active={tab === 'learn'} route={learn} onRoute={setLearn} />)}
-        {screen('play', '', <div className="screen-scroll play" ref={playScroll}><GamesScreen games={s.games} openGame={game} onOpenGame={setGame} /></div>)}
+        {screen('learn', '', <Suspense fallback={loading}><LearnScreen active={tab === 'learn'} route={learn} onRoute={setLearn} /></Suspense>)}
+        {screen('play', '', <div className="screen-scroll play" ref={playScroll}>{play ? <play.default games={s.games} openGame={game} onOpenGame={setGame} /> : loading}</div>)}
         {screen('bible', 'bible', (
           <>
             {locked && (
@@ -140,7 +153,7 @@ export function App() {
               </div>
             )}
             <div className="bible-fill">
-              <Suspense fallback={<div className="skeleton" role="status" aria-label="Loading"><div><i /><i /><i /></div></div>}>
+              <Suspense fallback={loading}>
                 <BibleScreen />
               </Suspense>
             </div>

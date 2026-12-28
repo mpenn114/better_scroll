@@ -80,6 +80,12 @@ ul, ol { padding: 0; list-style: none; }
 .thumb { width: 76px; height: 76px; object-fit: cover; background: var(--line); border-radius: 2px; flex: none; }
 .card-story .summary { -webkit-line-clamp: 2; }
 .card-compact h2 { font-size: var(--fs-4); line-height: 1.32; font-weight: 550; }
+.card-tight { padding-top: 12px; padding-bottom: 6px; }
+.card-tight .kicker { margin-bottom: 2px; }
+.tight-row { display: flex; align-items: center; gap: 4px; }
+.tight-row h2 { flex: 1; min-width: 0; }
+.tight-row .actions { flex: none; margin: 0 -12px 0 0; }
+.card-tight .also { margin-top: 2px; }
 .card-paper h2 { font-size: var(--fs-4); line-height: 1.32; font-weight: 650; }
 .card-paper .authors { font: italic 400 var(--fs-3)/1.4 var(--serif); color: var(--ink-2); margin-top: 6px; }
 .abstract { font: 400 var(--fs-3)/1.55 var(--serif); margin-top: 8px; padding-left: 12px; border-left: 1px solid var(--ink-2); overflow-wrap: anywhere; }
@@ -278,6 +284,7 @@ ul, ol { padding: 0; list-style: none; }
 .bars li { display: grid; grid-template-columns: 96px 1fr 72px; gap: 10px; align-items: center; min-height: 28px; font-size: var(--fs-2); }
 .track { display: block; height: 10px; }
 .track i { display: block; height: 100%; background: var(--accent); border-radius: 0 4px 4px 0; }
+.track.full { background: color-mix(in srgb, var(--line) 55%, transparent); border-radius: 0 4px 4px 0; }
 .bars b { font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; }
 .tiles { display: flex; flex-wrap: wrap; gap: 0 16px; margin-top: 8px; }
 .tiles div { flex: 1 1 40%; padding: 10px 0; border-bottom: 1px solid var(--line); }
@@ -296,3 +303,5 @@ ul, ol { padding: 0; list-style: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+.credits p { font-size: var(--fs-3); line-height: 1.55; margin: 10px 0; }
+.credits pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 11px; line-height: 1.5; color: var(--ink-2); margin-top: 12px; }
