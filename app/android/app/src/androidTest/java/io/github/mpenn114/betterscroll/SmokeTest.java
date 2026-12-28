@@ -55,6 +55,7 @@ public class SmokeTest {
     @Test
     public void mainApp() throws Exception {
         shell("cmd uimode night yes");
+        SystemClock.sleep(4000); // let the system finish its own theme transition
         launch();
         UiObject2 start = find("Start reading");
         assertBars("1-first-launch", DARK, true);
@@ -140,7 +141,7 @@ public class SmokeTest {
     private void launch() {
         app.startActivity(app.getPackageManager().getLaunchIntentForPackage(app.getPackageName())
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
-        SystemClock.sleep(1000);
+        SystemClock.sleep(4000);
     }
 
     private void shell(String command) throws Exception {

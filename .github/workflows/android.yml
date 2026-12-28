@@ -94,7 +94,8 @@ jobs:
           title="Better Scroll 0.1.$GITHUB_RUN_NUMBER"
           if gh release view latest > /dev/null 2>&1; then
             gh release upload latest better-scroll.apk --clobber
-            gh api -X PATCH "repos/$GH_REPO/git/refs/tags/latest" -f sha="$GITHUB_SHA" -F force=true > /dev/null
+            gh api -X PATCH "repos/$GH_REPO/git/refs/tags/latest" -f sha="$GITHUB_SHA" -F force=true > /dev/null \
+              || echo "::warning::could not move the latest tag; the APK itself is up to date"
             gh release edit latest --title "$title" --latest
           else
             gh release create latest better-scroll.apk --target "$GITHUB_SHA" --title "$title" \
