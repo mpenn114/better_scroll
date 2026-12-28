@@ -16,7 +16,8 @@ _GENERIC = set("premier league season england world cup test team match chess cr
                "rapid open women men aged dies south africa australia zealand new india united city".split())
 # Same outlet, same day: follow-ups on one incident.
 SAME_OUTLET_SIM, SAME_OUTLET_HOURS = 0.76, 12
-_FAMILY = {"ai": "tech", "tech": "tech", "stats": "stats", "ml": "stats"}
+# Politics & current affairs may absorb into tech/ai: the more specific topic represents the story.
+_FAMILY = {"politics": "tech", "ai": "tech", "tech": "tech", "stats": "stats", "ml": "stats"}
 
 
 def title_tokens(title: str) -> set[str]:
@@ -65,10 +66,10 @@ def cluster(items: list[dict], weights: dict[str, float]) -> list[dict]:
         if other is None:
             by_id[it["id"]] = it
             continue
-        first, second = (it, other) if it.get("_prev") and not other.get("_prev") else (other, it)
+        first, second = sorted((other, it), key=lambda i: (i["topic"] == "politics", not i.get("_prev")))
         first["_buzz"] = max(first.get("_buzz", 0), second.get("_buzz", 0))
         by_id[it["id"]] = first
-    order = sorted(by_id.values(), key=lambda i: (not i.get("_prev"), -weights.get(i["source"], 1.0),
+    order = sorted(by_id.values(), key=lambda i: (i["topic"] == "politics", not i.get("_prev"), -weights.get(i["source"], 1.0),
                                                    "image" not in i, i["publishedAt"], i["id"]))
     aliases = {a["url"]: rep for rep in order for a in rep.get("alsoIn", [])}
     reps: list[dict] = []

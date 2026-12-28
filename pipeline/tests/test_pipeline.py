@@ -109,7 +109,9 @@ def test_select_caps_and_floors():
     out = select(items, SOURCES, NOW)
     topics = [i["topic"] for i in out]
     assert len(out) <= MAX_ITEMS
-    assert topics.count("politics") <= 24
+    assert topics.count("politics") <= 38
+    uk = sum(SOURCES[i["source"]].get("group") == "ukpol" for i in out)
+    assert 17 <= uk <= 21
     assert all(topics.count(t) >= 15 for t in set(s["topic"] for s in SOURCES.values()))
 
 
@@ -189,3 +191,12 @@ def test_same_outlet_follow_ups_merge():
     b = item("bbc-premier-league", "Arsenal goal was handball - Frank", hours=2)
     c = item("bbc-premier-league", "Arsenal sign new goalkeeper", hours=3)
     assert len(cluster([a, b, c], {})) == 2
+
+
+def test_story_stays_in_the_more_specific_topic():
+    title = "Singapore charges Megaspeed over Nvidia chip exports"
+    pol = item("bbc-news", title, url="https://example.org/a")
+    tech = item("bbc-tech", title, url="https://example.org/a")
+    other = item("guardian-world", title, hours=3)
+    [rep] = cluster([pol, other, tech], {"bbc-news": 9})
+    assert rep["topic"] == "tech"

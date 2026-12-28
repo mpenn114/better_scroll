@@ -30,7 +30,7 @@ CLIs (all run from the repo root):
 
 ## Topics
 `football cricket chess ai tech stats ml politics`
-`ai`/`tech` are news and commentary; `stats`/`ml` are mostly preprints and blogs. `politics` is UK key headlines only.
+`ai`/`tech` are news and commentary; `stats`/`ml` are mostly preprints and blogs. `politics` is "Politics & current affairs": key headlines and analysis, about half UK politics, the rest UK and world news.
 
 ## Feed
 See `Feed` and `FeedItem` in types.ts. `emb` is base64 of `embDim` signed int8 values, of a
@@ -81,6 +81,6 @@ All are seeded by date, and unique-solution puzzles are verified by a solver.
 | `crowns` | Crowns | n x n coloured regions; one crown per row, column and region; none touching, even diagonally |
 | `duo` | Duo | 6x6 binary fill; no three in a row; three of each per line; `=`/`x` edge constraints |
 | `trail` | Trail | One path through every cell, visiting the numbers in order; walls block |
-| `sudoku` | Mini Sudoku | 6x6, 2x3 boxes |
+| `lineup` | Team Sheet | Name one side's starters and used subs from a high-profile match of the last 15 years; hints per player: nationality, career, initials |
 | `chess` | Chess tactic | Puzzle from a bundled sample of the CC0 lichess database |
 | `posterior` | Posterior | See draws from an unknown distribution and give an interval or probability; proper-scored against the exact posterior |

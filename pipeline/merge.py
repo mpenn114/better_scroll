@@ -5,13 +5,16 @@ import math
 from datetime import datetime, timedelta
 from pathlib import Path
 
+from .dedupe import outlet
 from .parse import LIFETIME_DAYS
 from .text import canonical_url, parse_iso
 
 MAX_ITEMS = 600
 MAX_BYTES = 1_450_000
-TOPIC_CAPS = {"football": 80, "cricket": 60, "chess": 50, "ai": 110, "tech": 80, "stats": 160, "ml": 90, "politics": 24}
-TOPIC_FLOORS = {"football": 40, "cricket": 30, "chess": 30, "ai": 60, "tech": 40, "stats": 80, "ml": 40, "politics": 15}
+TOPIC_CAPS = {"football": 80, "cricket": 60, "chess": 50, "ai": 110, "tech": 80, "stats": 160, "ml": 90, "politics": 38}
+TOPIC_FLOORS = {"football": 40, "cricket": 30, "chess": 30, "ai": 60, "tech": 40, "stats": 80, "ml": 40, "politics": 36}
+# Within politics: share for UK politics sources (group: ukpol), and most items per outlet in each half.
+UKPOL_SHARE, OUTLET_CAP = 0.5, 8
 REQUIRED = ("id", "url", "title", "summary", "source", "sourceName", "topic", "kind", "publishedAt", "buzz")
 log = logging.getLogger("pipeline")
 
@@ -63,7 +66,25 @@ def retain(items: list[dict], sources: dict[str, dict], now: datetime) -> list[d
 def priority(item: dict, weight: float, now: datetime) -> float:
     age = max(0.0, (now - parse_iso(seen_date(item))).total_seconds() / 86400)
     half_life = LIFETIME_DAYS[item["kind"]] / 3
-    return weight * math.exp(-0.7 * age / half_life) + 0.8 * item["buzz"]
+    covered = 0.5 if item["topic"] == "politics" and item.get("alsoIn") else 0.0  # key headlines first
+    return weight * math.exp(-0.7 * age / half_life) + 0.8 * item["buzz"] + covered
+
+
+def balance_politics(ranked: list[dict], sources: dict[str, dict]) -> list[dict]:
+    """Top items, half UK politics and half other news (either fills a shortfall), capped per outlet."""
+    cap = TOPIC_CAPS["politics"]
+    outlets: dict[tuple[str, bool], int] = {}
+    groups: tuple[list, list] = ([], [])
+    for it in ranked:
+        uk = sources[it["source"]].get("group") == "ukpol"
+        name = (outlet(sources[it["source"]]["name"]), uk)
+        if outlets.get(name, 0) < OUTLET_CAP:
+            outlets[name] = outlets.get(name, 0) + 1
+            groups[uk].append(it)
+    other, uk = groups
+    half = int(cap * UKPOL_SHARE)
+    n_uk = min(len(uk), max(half, cap - len(other)))
+    return uk[:n_uk] + other[: cap - n_uk]
 
 
 def select(items: list[dict], sources: dict[str, dict], now: datetime, limit: int = MAX_ITEMS) -> list[dict]:
@@ -75,6 +96,9 @@ def select(items: list[dict], sources: dict[str, dict], now: datetime, limit: in
         if per_source.get(slug, 0) < 3 * sources[slug]["max_items"] and len(pools[it["topic"]]) < TOPIC_CAPS[it["topic"]]:
             per_source[slug] = per_source.get(slug, 0) + 1
             pools[it["topic"]].append(it)
+    pools["politics"] = balance_politics(
+        [it for it in ranked if it["topic"] == "politics"
+         and it["source"] in sources], sources)
     chosen = [it for t, pool in pools.items() for it in pool[: TOPIC_FLOORS[t]]]
     rest = [it for t, pool in pools.items() for it in pool[TOPIC_FLOORS[t]:]]
     rest.sort(key=lambda i: (-priority(i, sources[i["source"]]["weight"], now), i["id"]))

@@ -3,6 +3,9 @@
 # over "title summary link"), type (rss default | arxiv | crossref), ai_reroute (move AI stories to `ai`),
 # topic_filter (drop off-topic titles), max_age_days (age limit when first seen), bayes_share.
 
+# Not key headlines: celebrity, royals, individual crime, lifestyle, live/video formats (politics sources).
+x-soft: &soft 'royal|\bking charles\b|prince(ss)? |duchess|\bduke of|meghan|celebrity|eastenders|strictly|\bactor\b|\bsinger\b|\bstar\b|murder|stabb|jailed|\brape|sexual assault|house fire|car crash|weather|forecast|horoscope|recipe|/sport/|/videos?/|/live/|politics live|^in pictures|photos:|letters?\b.{0,3}$'
+
 # Excluded from every news source: low-value formats.
 global_exclude: '\b(live blog|as it happened|podcast|quiz|newsletter sign|in pictures|cartoons?|crosswords?|episode \d+|letters \||brief letters|scorecard|betting|free bets?|best odds|how to (get|buy) tickets|ticket (info|details|sales?|guide)|how to watch|on tv and radio)\b|\bletters$|\|\s*letters?\b|/picture/|/cartoon|/crosswords?/|^watch:|/watch/|/live/|\s[–-]\s(live|podcast)!?$'
 
@@ -100,7 +103,21 @@ sources:
   - {slug: arxiv-bayes, name: arXiv Bayesian, type: arxiv, url: '(cat:stat.ME OR cat:stat.CO OR cat:stat.AP) AND abs:Bayesian', topic: stats, kind: paper, max_items: 20, weight: 1.2}
   - {slug: arxiv-stat-ml, name: arXiv stat.ML, type: arxiv, url: 'cat:stat.ML', topic: ml, kind: paper, max_items: 24, weight: 1.0, bayes_share: 0.5}
   - {slug: arxiv-cs-lg, name: arXiv cs.LG, type: arxiv, url: 'cat:cs.LG AND (abs:Bayesian OR abs:bandit OR abs:regret OR abs:"generalization bound" OR abs:"score matching" OR abs:"flow matching" OR abs:"diffusion models" OR abs:"neural tangent kernel" OR abs:"in-context learning" OR abs:"optimal transport" OR abs:"convergence rate" OR abs:"sample complexity")', topic: ml, kind: paper, max_items: 24, weight: 0.9, bayes_share: 0.5}
-  # UK politics, key headlines only
-  - {slug: bbc-politics, name: BBC Politics, url: 'https://feeds.bbci.co.uk/news/politics/rss.xml', topic: politics, kind: news, max_items: 8, weight: 1.2}
-  - {slug: guardian-politics, name: Guardian Politics, url: 'https://www.theguardian.com/politics/rss', topic: politics, kind: news, max_items: 6, weight: 1.0, exclude: '\| (letters?|brief letters)|^letters|politics live'}
-  - {slug: sky-politics, name: Sky News Politics, url: 'https://feeds.skynews.com/feeds/rss/politics.xml', topic: politics, kind: news, max_items: 5, weight: 0.9}
+  # Politics & current affairs. group ukpol = UK politics and policy, about half of the topic.
+  - {slug: bbc-politics, name: BBC Politics, url: 'https://feeds.bbci.co.uk/news/politics/rss.xml', topic: politics, kind: news, max_items: 8, weight: 1.2, group: ukpol, exclude: *soft}
+  - {slug: guardian-politics, name: Guardian Politics, url: 'https://www.theguardian.com/politics/rss', topic: politics, kind: news, max_items: 7, weight: 1.1, group: ukpol, exclude: *soft}
+  - {slug: sky-politics, name: Sky News Politics, url: 'https://feeds.skynews.com/feeds/rss/politics.xml', topic: politics, kind: news, max_items: 5, weight: 1.0, group: ukpol, exclude: *soft}
+  - {slug: ifg, name: Institute for Government, url: 'https://www.instituteforgovernment.org.uk/rss.xml', topic: politics, kind: blog, max_items: 4, weight: 1.0, group: ukpol}
+  - {slug: conversation-politics, name: The Conversation UK Politics, url: 'https://theconversation.com/uk/politics/articles.atom', topic: politics, kind: blog, max_items: 4, weight: 1.0, group: ukpol}
+  - {slug: ukandeu, name: UK in a Changing Europe, url: 'https://ukandeu.ac.uk/feed/', topic: politics, kind: blog, max_items: 3, weight: 0.8, group: ukpol}
+  - {slug: bbc-news, name: BBC News, url: 'https://feeds.bbci.co.uk/news/rss.xml', topic: politics, kind: news, max_items: 8, weight: 1.2, ai_reroute: true, topic_filter: news, exclude: *soft}
+  - {slug: bbc-uk, name: BBC UK, url: 'https://feeds.bbci.co.uk/news/uk/rss.xml', topic: politics, kind: news, max_items: 5, weight: 0.9, ai_reroute: true, topic_filter: news, exclude: *soft}
+  - {slug: bbc-world, name: BBC World, url: 'https://feeds.bbci.co.uk/news/world/rss.xml', topic: politics, kind: news, max_items: 7, weight: 1.0, ai_reroute: true, topic_filter: news, exclude: *soft}
+  - {slug: bbc-business, name: BBC Business, url: 'https://feeds.bbci.co.uk/news/business/rss.xml', topic: politics, kind: news, max_items: 4, weight: 0.9, ai_reroute: true, topic_filter: news, exclude: *soft}
+  - {slug: guardian-uk, name: Guardian UK News, url: 'https://www.theguardian.com/uk-news/rss', topic: politics, kind: news, max_items: 6, weight: 0.9, ai_reroute: true, topic_filter: news, exclude: *soft}
+  - {slug: guardian-world, name: Guardian World, url: 'https://www.theguardian.com/world/rss', topic: politics, kind: news, max_items: 6, weight: 1.0, ai_reroute: true, topic_filter: news, exclude: *soft}
+  - {slug: sky-uk, name: Sky News UK, url: 'https://feeds.skynews.com/feeds/rss/uk.xml', topic: politics, kind: news, max_items: 4, weight: 0.8, ai_reroute: true, topic_filter: news, exclude: *soft}
+  - {slug: sky-world, name: Sky News World, url: 'https://feeds.skynews.com/feeds/rss/world.xml', topic: politics, kind: news, max_items: 4, weight: 0.8, ai_reroute: true, topic_filter: news, exclude: *soft}
+  - {slug: dw-world, name: DW World, url: 'https://rss.dw.com/rdf/rss-en-world', topic: politics, kind: news, max_items: 5, weight: 0.9, ai_reroute: true, topic_filter: news, exclude: *soft}
+  - {slug: npr-world, name: NPR World, url: 'https://feeds.npr.org/1004/rss.xml', topic: politics, kind: news, max_items: 5, weight: 0.8, ai_reroute: true, topic_filter: news, exclude: *soft}
+  - {slug: aljazeera, name: Al Jazeera, url: 'https://www.aljazeera.com/xml/rss/all.xml', topic: politics, kind: news, max_items: 5, weight: 0.8, ai_reroute: true, topic_filter: news, exclude: *soft}

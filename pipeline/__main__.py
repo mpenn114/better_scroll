@@ -11,7 +11,8 @@ from pathlib import Path
 import yaml
 
 from .dedupe import buzz, cluster
-from .embed import DIM, add_embeddings, emb_version, on_topic
+from .embed import (DIM, NEWS_OFF, NEWS_ON, OFF_TOPIC, ON_TOPIC, add_embeddings, emb_version,
+                    on_topic)
 from .fetch import fetch_all
 from .merge import MAX_BYTES, MAX_ITEMS, load_previous, retain, select
 from .text import iso
@@ -65,15 +66,19 @@ def build_feed(new: list[dict], previous: list[dict], config: dict, now: datetim
 
 
 def filter_topics(new: list[dict], previous: list[dict], config: dict) -> tuple[list[dict], list[dict]]:
-    """Drop off-topic items from general-interest sources (`topic_filter`); AI matches are always kept."""
-    flagged = {s["slug"] for s in config["sources"] if s.get("topic_filter")}
-    titles = sorted({it["title"] for it in new + previous
-                     if it["source"] in flagged and not re.search(config["ai_regex"], it["title"], re.I)})
-    off = {t for t, ok in zip(titles, on_topic(titles)) if not ok} if titles else set()
-    log.info("topic filter dropped: %s", sorted(off))
+    """Drop off-topic items from sources with `topic_filter` (true: tech/science, news: current affairs)."""
+    off: set[tuple[str, str]] = set()
+    for mode, anchors in ((True, (ON_TOPIC, OFF_TOPIC)), ("news", (NEWS_ON, NEWS_OFF))):
+        flagged = {s["slug"] for s in config["sources"] if s.get("topic_filter") == mode}
+        # AI matches from tech/discussion sources are always kept.
+        titles = sorted({it["title"] for it in new + previous if it["source"] in flagged
+                         and not (mode is True and re.search(config["ai_regex"], it["title"], re.I))})
+        if titles:
+            off |= {(s, t) for t, ok in zip(titles, on_topic(titles, *anchors)) if not ok for s in flagged}
+    log.info("topic filter dropped: %s", sorted({t for _, t in off}))
 
     def keep(it):
-        return it["source"] not in flagged or it["title"] not in off
+        return (it["source"], it["title"]) not in off
 
     return [i for i in new if keep(i)], [i for i in previous if keep(i)]
 

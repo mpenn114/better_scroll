@@ -42,13 +42,27 @@ OFF_TOPIC = [
 ]
 
 
-def on_topic(titles: list[str]) -> list[bool]:
+# Current affairs: key headlines and analysis versus soft news.
+NEWS_ON = [
+    "government policy and parliament", "elections and political parties", "economy, inflation, jobs, taxes and markets",
+    "war, military strikes and international conflict", "diplomacy and foreign relations",
+    "public services: health service, schools, housing and transport policy", "climate change and energy policy",
+    "major disaster with many casualties",
+]
+NEWS_OFF = [
+    "celebrity and entertainment gossip", "royal family", "an individual crime or court case",
+    "lifestyle, shopping, travel and consumer advice", "sport", "weather forecast",
+    "heartwarming human interest story", "television, film, music and arts", "personal tragedy or accident",
+]
+
+
+def on_topic(titles: list[str], on: list[str] = ON_TOPIC, off: list[str] = OFF_TOPIC) -> list[bool]:
     """True where a title is closer to some tech/science anchor than to every off-topic one."""
     def unit(v):
         return v / np.linalg.norm(v, axis=1, keepdims=True)
 
-    v = unit(raw_embed(ON_TOPIC + OFF_TOPIC + titles))
-    a, b, t = np.split(v, [len(ON_TOPIC), len(ON_TOPIC) + len(OFF_TOPIC)])
+    v = unit(raw_embed(on + off + titles))
+    a, b, t = np.split(v, [len(on), len(on) + len(off)])
     return [bool(x) for x in (t @ a.T).max(axis=1) > (t @ b.T).max(axis=1)]
 
 
