@@ -77,7 +77,7 @@ public class SmokeTest {
         assertBars("2-bible", DARK, false); // the gate strip, not the page colour, is under the status bar
         assertInside(find("Bible").getVisibleBounds());
         gate.click();
-        find("Read a chapter first").click();
+        containing("Read a chapter first").click();
         SystemClock.sleep(1500);
         find("Feed").click();
         SystemClock.sleep(5000);
@@ -175,10 +175,11 @@ public class SmokeTest {
         SystemClock.sleep(1000);
     }
 
-    private UiObject2 containing(String text) {
+    private UiObject2 containing(String text) throws Exception {
         Pattern part = Pattern.compile(".*" + Pattern.quote(text) + ".*", Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
         UiObject2 found = device.wait(Until.findObject(By.text(part)), 15_000);
         if (found == null) found = device.wait(Until.findObject(By.desc(part)), 5000);
+        if (found == null) shot("missing-" + text.replaceAll("[^A-Za-z]+", "-"));
         assertNotNull("not on screen: " + text, found);
         return found;
     }
@@ -333,10 +334,11 @@ public class SmokeTest {
         return new JSONObject((String) saved.values().iterator().next());
     }
 
-    private UiObject2 find(String text) {
+    private UiObject2 find(String text) throws Exception {
         Pattern exact = Pattern.compile(Pattern.quote(text), Pattern.CASE_INSENSITIVE);
         UiObject2 found = device.wait(Until.findObject(By.text(exact)), WAIT);
         if (found == null) found = device.wait(Until.findObject(By.desc(exact)), 2000);
+        if (found == null) shot("missing-" + text.replaceAll("[^A-Za-z]+", "-"));
         assertNotNull("not on screen: " + text, found);
         return found;
     }
