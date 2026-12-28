@@ -13,6 +13,7 @@ export interface FeedItem {
   kind: 'news' | 'paper' | 'blog' | 'discussion';
   authors?: string[];
   publishedAt: string; // ISO 8601 UTC
+  firstSeen?: string; // ISO UTC, papers: when the pipeline first saw it; recency ranking uses publishedAt for news, firstSeen ?? publishedAt for papers
   image?: string;
   buzz: number; // 0..1 importance: cross-source coverage, points etc.
   alsoIn?: { sourceName: string; url: string }[];

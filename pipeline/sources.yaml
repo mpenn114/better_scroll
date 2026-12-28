@@ -1,0 +1,106 @@
+# Feed sources. See README.md. Fields: slug, name, url, topic, kind (news|paper|blog|discussion),
+# max_items (per run), weight (selection priority, 1 = normal), include/exclude (case-insensitive regex
+# over "title summary link"), type (rss default | arxiv | crossref), ai_reroute (move AI stories to `ai`),
+# topic_filter (drop off-topic titles), max_age_days (age limit when first seen), bayes_share.
+
+# Excluded from every news source: low-value formats.
+global_exclude: '\b(live blog|as it happened|podcast|quiz|newsletter sign|in pictures|cartoons?|crosswords?|episode \d+|letters \||brief letters|scorecard|betting|free bets?|best odds|how to (get|buy) tickets|ticket (info|details|sales?|guide)|how to watch|on tv and radio)\b|\bletters$|\|\s*letters?\b|/picture/|/cartoon|/crosswords?/|^watch:|/watch/|/live/|\s[–-]\s(live|podcast)!?$'
+
+# arXiv and Crossref papers are ranked by keyword relevance: each pattern counts once if it occurs in the
+# abstract and twice its weight if it occurs in the title. A paper needs min_score; the top max_items are kept.
+relevance:
+  min_score: 3
+  keywords:
+    'bayes|posterior': 3
+    '\bMCMC\b|markov chain monte carlo|hamiltonian monte carlo|langevin|sequential monte carlo|particle filter': 3
+    'variational inference|simulation[- ]based inference|likelihood[- ]free|approximate bayesian': 3
+    'gaussian process|hierarchical model|state[- ]space model|latent variable': 2
+    'causal|treatment effect|instrumental variable': 2
+    'uncertainty quantification|calibration|conformal|predictive inference': 2
+    'application|real[- ]data|epidemi|clinical|ecolog|climate|sport|football|cricket|election|survey': 1
+    'prior|shrinkage|model selection|cross[- ]validation|importance sampling|monte carlo': 1
+    'reinforcement learning|bandit|thompson sampling|diffusion model|normali[sz]ing flow': 1
+
+ai_regex: '\b(open[- ]weights?|AI|A\.I\.|artificial intelligence|LLMs?|OpenAI|Anthropic|Claude|Gemini|ChatGPT|DeepMind|Mistral|Llama|Qwen|neural net\w*|machine learning)\b'
+
+# Extra keywords for sources with `bayes_share`: ML theory, so that cs.LG / stat.ML are not only "Bayesian X".
+# At most that share of the source's kept papers may match bayes_regex (the rest are non-Bayesian).
+bayes_regex: 'bayes|posterior|variational inference'
+theory_keywords:
+  'generali[sz]ation (bound|error|theory|guarantee)|sample complexity|minimax|PAC[- ]learn': 3
+  'diffusion (model|process)|score[- ](matching|based)|flow matching|stochastic interpolant': 3
+  'reinforcement learning|markov decision|regret|bandit|thompson sampling|temporal[- ]difference|policy gradient': 2
+  'neural tangent|infinite[- ]width|mean[- ]field|random feature|double descent|feature learning': 3
+  'in-context learning|transformer': 2
+  'gradient (descent|flow)|convergence rate|implicit (bias|regulari[sz]ation)|convex optimi[sz]ation|loss landscape': 2
+  'optimal transport|wasserstein|schr(o|ö)dinger bridge': 3
+  'stochastic gradient (MCMC|langevin)|SGLD|SGMCMC|simulation[- ]based inference': 3
+  'theor(y|etical|em)|we (prove|establish)|provabl[ey]|(upper|lower) bounds?|guarantees?': 2
+
+sources:
+  # football
+  - {slug: bbc-football, name: BBC Football, url: 'https://feeds.bbci.co.uk/sport/football/rss.xml', topic: football, kind: news, max_items: 20, weight: 1.1}
+  - {slug: bbc-premier-league, name: BBC Premier League, url: 'https://www.bbc.co.uk/sport/football/premier-league/rss.xml', topic: football, kind: news, max_items: 10, weight: 1.0}
+  - {slug: guardian-football, name: Guardian Football, url: 'https://www.theguardian.com/football/rss', topic: football, kind: news, max_items: 15, weight: 1.0}
+  - {slug: sky-football, name: Sky Sports Football, url: 'https://www.skysports.com/rss/12040', topic: football, kind: news, max_items: 12, weight: 0.9, include: '/football/'}
+  # cricket
+  - {slug: bbc-cricket, name: BBC Cricket, url: 'https://feeds.bbci.co.uk/sport/cricket/rss.xml', topic: cricket, kind: news, max_items: 15, weight: 1.1}
+  - {slug: guardian-cricket, name: Guardian Cricket, url: 'https://www.theguardian.com/sport/cricket/rss', topic: cricket, kind: news, max_items: 12, weight: 1.0}
+  - {slug: espncricinfo, name: ESPNcricinfo, url: 'https://www.espncricinfo.com/rss/content/story/feeds/0.xml', topic: cricket, kind: news, max_items: 20, weight: 1.0}
+  - {slug: sky-cricket, name: Sky Sports Cricket, url: 'https://www.skysports.com/rss/12123', topic: cricket, kind: news, max_items: 8, weight: 0.8}
+  # chess
+  - {slug: guardian-chess, name: Guardian Chess, url: 'https://www.theguardian.com/sport/chess/rss', topic: chess, kind: blog, max_items: 8, weight: 1.2}
+  - {slug: chessbase, name: ChessBase, url: 'https://en.chessbase.com/feed', topic: chess, kind: news, max_items: 15, weight: 1.0, exclude: 'ChessBase (Magazine|\d)|Fritz \d|\bshop\b|\bsale\b|FritzTrainer'}
+  - {slug: fide, name: FIDE, url: 'https://www.fide.com/feed', topic: chess, kind: news, max_items: 10, weight: 0.9, exclude: 'commission|congress|seminar|arbiter|tender|invitation to bid|regulations'}
+  - {slug: lichess, name: Lichess Blog, url: 'https://lichess.org/blog.atom', topic: chess, kind: blog, max_items: 6, weight: 1.0}
+  - {slug: twic, name: The Week in Chess, url: 'https://theweekinchess.com/twic-rss-feed', topic: chess, kind: blog, max_items: 8, weight: 0.8}
+  # tech
+  - {slug: bbc-tech, name: BBC Technology, url: 'https://feeds.bbci.co.uk/news/technology/rss.xml', topic: tech, kind: news, max_items: 10, weight: 1.0, ai_reroute: true}
+  - {slug: guardian-tech, name: Guardian Technology, url: 'https://www.theguardian.com/uk/technology/rss', topic: tech, kind: news, max_items: 10, weight: 0.9, ai_reroute: true, exclude: '\breview:|\breview$|best .+ tested|the filter'}
+  - {slug: ars-technica, name: Ars Technica, url: 'https://feeds.arstechnica.com/arstechnica/index', topic: tech, kind: news, max_items: 12, weight: 1.0, ai_reroute: true, exclude: '\bdeals?\b'}
+  - {slug: the-verge, name: The Verge, url: 'https://www.theverge.com/rss/index.xml', topic: tech, kind: news, max_items: 8, weight: 0.8, ai_reroute: true, exclude: '\bdeals?\b|\bsale\b|% off|discount'}
+  - {slug: the-register, name: The Register, url: 'https://www.theregister.com/headlines.atom', topic: tech, kind: news, max_items: 10, weight: 0.8, ai_reroute: true}
+  - {slug: hacker-news, name: Hacker News, url: 'https://hnrss.org/frontpage?points=150', topic: tech, kind: discussion, max_items: 20, weight: 1.0, ai_reroute: true, topic_filter: true}
+  - {slug: quanta, name: Quanta Magazine, url: 'https://www.quantamagazine.org/feed/', topic: tech, kind: blog, max_items: 5, weight: 0.9}
+  # ai
+  - {slug: guardian-ai, name: Guardian AI, url: 'https://www.theguardian.com/technology/artificialintelligenceai/rss', topic: ai, kind: news, max_items: 10, weight: 1.0}
+  - {slug: verge-ai, name: The Verge AI, url: 'https://www.theverge.com/rss/ai-artificial-intelligence/index.xml', topic: ai, kind: news, max_items: 10, weight: 0.9}
+  - {slug: ars-ai, name: Ars Technica AI, url: 'https://arstechnica.com/ai/feed/', topic: ai, kind: news, max_items: 10, weight: 1.0}
+  - {slug: mit-tech-review, name: MIT Technology Review, url: 'https://www.technologyreview.com/feed/', topic: ai, kind: blog, max_items: 8, weight: 1.0, include: '\bAI\b|artificial intelligence|model|algorithm|robot'}
+  - {slug: simonwillison, name: Simon Willison, url: 'https://simonwillison.net/atom/everything/', topic: ai, kind: blog, max_items: 8, weight: 1.0}
+  - {slug: import-ai, name: Import AI, url: 'https://importai.substack.com/feed', topic: ai, kind: blog, max_items: 4, weight: 1.2}
+  - {slug: interconnects, name: Interconnects, url: 'https://www.interconnects.ai/feed', topic: ai, kind: blog, max_items: 5, weight: 1.1}
+  - {slug: huggingface, name: Hugging Face Blog, url: 'https://huggingface.co/blog/feed.xml', topic: ai, kind: blog, max_items: 6, weight: 0.8}
+  - {slug: openai, name: OpenAI News, url: 'https://openai.com/news/rss.xml', topic: ai, kind: blog, max_items: 6, weight: 0.8}
+  - {slug: deepmind, name: Google DeepMind, url: 'https://deepmind.google/blog/rss.xml', topic: ai, kind: blog, max_items: 6, weight: 1.0}
+  - {slug: google-research, name: Google Research, url: 'https://research.google/blog/rss/', topic: ml, kind: blog, max_items: 6, weight: 0.9}
+  - {slug: hn-llm, name: Hacker News (LLMs), url: 'https://hnrss.org/newest?q=LLM&points=100', topic: ai, kind: discussion, max_items: 8, weight: 0.8, topic_filter: true}
+  # ml blogs
+  - {slug: bair, name: BAIR Blog, url: 'https://bair.berkeley.edu/blog/feed.xml', topic: ml, kind: blog, max_items: 4, weight: 1.0}
+  - {slug: raschka, name: Sebastian Raschka, url: 'https://magazine.sebastianraschka.com/feed', topic: ml, kind: blog, max_items: 4, weight: 1.1}
+  - {slug: argmin, name: arg min, url: 'https://www.argmin.net/feed', topic: ml, kind: blog, max_items: 5, weight: 1.0}
+  - {slug: francis-bach, name: Francis Bach, url: 'https://francisbach.com/feed/', topic: ml, kind: blog, max_items: 3, weight: 1.2}
+  # stats blogs and journals
+  - {slug: gelman, name: 'Statistical Modeling (Gelman)', url: 'https://statmodeling.stat.columbia.edu/feed/', topic: stats, kind: blog, max_items: 15, weight: 1.3}
+  - {slug: xian, name: "Xi'an's Og", url: 'https://xianblog.wordpress.com/feed/', topic: stats, kind: blog, max_items: 8, weight: 1.0}
+  - {slug: error-statistics, name: Error Statistics, url: 'https://errorstatistics.com/feed/', topic: stats, kind: blog, max_items: 4, weight: 0.9}
+  - {slug: harrell, name: Statistical Thinking (Harrell), url: 'https://www.fharrell.com/index.xml', topic: stats, kind: blog, max_items: 4, weight: 1.2}
+  - {slug: john-d-cook, name: John D. Cook, url: 'https://www.johndcook.com/blog/feed/', topic: stats, kind: blog, max_items: 8, weight: 0.7, include: 'statist|probab|bayes|distribution|random|regression|sampl|estimat|monte carlo'}
+  - {slug: r-bloggers, name: R-bloggers, url: 'https://www.r-bloggers.com/feed/', topic: stats, kind: blog, max_items: 6, weight: 0.6, include: 'bayes|regression|model|inference|simulat|causal|stan\b'}
+  - {slug: freakonometrics, name: Freakonometrics, url: 'https://freakonometrics.hypotheses.org/feed', topic: stats, kind: blog, max_items: 4, weight: 0.8}
+  - {slug: andrew-wheeler, name: Andrew Wheeler, url: 'https://andrewpwheeler.com/feed/', topic: stats, kind: blog, max_items: 3, weight: 0.6}
+  - {slug: stats-and-r, name: Stats and R, url: 'https://statsandr.com/blog/index.xml', topic: stats, kind: blog, max_items: 3, weight: 0.6}
+  - {slug: stan-discourse, name: Stan Forums, url: 'https://discourse.mc-stan.org/latest.rss', topic: stats, kind: discussion, max_items: 5, weight: 0.5}
+  - {slug: bayesian-analysis, name: Bayesian Analysis, type: crossref, url: 'https://api.crossref.org/journals/1936-0975/works?sort=created&order=desc&rows=20', topic: stats, kind: paper, max_items: 10, weight: 1.3, max_age_days: 90}
+  # arXiv (queried one at a time, 3 s apart)
+  - {slug: arxiv-stat-me, name: arXiv stat.ME, type: arxiv, url: 'cat:stat.ME', topic: stats, kind: paper, max_items: 25, weight: 1.0}
+  - {slug: arxiv-stat-co, name: arXiv stat.CO, type: arxiv, url: 'cat:stat.CO', topic: stats, kind: paper, max_items: 20, weight: 1.1}
+  - {slug: arxiv-stat-ap, name: arXiv stat.AP, type: arxiv, url: 'cat:stat.AP', topic: stats, kind: paper, max_items: 20, weight: 1.1}
+  - {slug: arxiv-stat-th, name: arXiv stat.TH, type: arxiv, url: 'cat:math.ST', topic: stats, kind: paper, max_items: 10, weight: 0.8}
+  - {slug: arxiv-bayes, name: arXiv Bayesian, type: arxiv, url: '(cat:stat.ME OR cat:stat.CO OR cat:stat.AP) AND abs:Bayesian', topic: stats, kind: paper, max_items: 20, weight: 1.2}
+  - {slug: arxiv-stat-ml, name: arXiv stat.ML, type: arxiv, url: 'cat:stat.ML', topic: ml, kind: paper, max_items: 24, weight: 1.0, bayes_share: 0.5}
+  - {slug: arxiv-cs-lg, name: arXiv cs.LG, type: arxiv, url: 'cat:cs.LG AND (abs:Bayesian OR abs:bandit OR abs:regret OR abs:"generalization bound" OR abs:"score matching" OR abs:"flow matching" OR abs:"diffusion models" OR abs:"neural tangent kernel" OR abs:"in-context learning" OR abs:"optimal transport" OR abs:"convergence rate" OR abs:"sample complexity")', topic: ml, kind: paper, max_items: 24, weight: 0.9, bayes_share: 0.5}
+  # UK politics, key headlines only
+  - {slug: bbc-politics, name: BBC Politics, url: 'https://feeds.bbci.co.uk/news/politics/rss.xml', topic: politics, kind: news, max_items: 8, weight: 1.2}
+  - {slug: guardian-politics, name: Guardian Politics, url: 'https://www.theguardian.com/politics/rss', topic: politics, kind: news, max_items: 6, weight: 1.0, exclude: '\| (letters?|brief letters)|^letters|politics live'}
+  - {slug: sky-politics, name: Sky News Politics, url: 'https://feeds.skynews.com/feeds/rss/politics.xml', topic: politics, kind: news, max_items: 5, weight: 0.9}

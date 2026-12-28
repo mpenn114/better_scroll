@@ -1,0 +1,7 @@
+beautifulsoup4==4.15.0
+fastembed==0.10.0
+feedparser==6.0.14
+httpx==0.29.0
+numpy==2.6.0
+pytest==9.2.0
+PyYAML==6.0.5

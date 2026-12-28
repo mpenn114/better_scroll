@@ -1,0 +1,83 @@
+"""Previous-feed loading, retention and topic-balanced selection."""
+import json
+import logging
+import math
+from datetime import datetime, timedelta
+from pathlib import Path
+
+from .parse import LIFETIME_DAYS
+from .text import canonical_url, parse_iso
+
+MAX_ITEMS = 600
+MAX_BYTES = 1_450_000
+TOPIC_CAPS = {"football": 80, "cricket": 60, "chess": 50, "ai": 110, "tech": 80, "stats": 160, "ml": 90, "politics": 24}
+TOPIC_FLOORS = {"football": 40, "cricket": 30, "chess": 30, "ai": 60, "tech": 40, "stats": 80, "ml": 40, "politics": 15}
+REQUIRED = ("id", "url", "title", "summary", "source", "sourceName", "topic", "kind", "publishedAt", "buzz")
+log = logging.getLogger("pipeline")
+
+
+def load_previous(path: str | None, version: str) -> list[dict]:
+    """Items from the previous feed; [] if missing or corrupt. Keeps embeddings only for the same version."""
+    if not path or not Path(path).is_file():
+        return []
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+        items = []
+        for raw in data["items"]:
+            if not all(k in raw for k in REQUIRED) or raw["kind"] not in LIFETIME_DAYS \
+                    or raw["topic"] not in TOPIC_CAPS or canonical_url(raw["url"]) is None:
+                continue
+            parse_iso(raw["publishedAt"])
+            if "firstSeen" in raw:
+                parse_iso(raw["firstSeen"])
+            it = dict(raw, _prev=True, _buzz=0.0)
+            # Coverage is recomputed from alsoIn; keep the rest of the old signal.
+            it["_buzz"] = float(it.pop("buzz")) if not it.get("alsoIn") else 0.25
+            if data.get("embVersion") != version:
+                it.pop("emb", None)
+            items.append(it)
+        return items
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+        log.warning("ignoring unreadable previous feed: %s", e)
+        return []
+
+
+def seen_date(item: dict) -> str:
+    """Date used for retention and recency: firstSeen for papers, publishedAt otherwise."""
+    return (item.get("firstSeen") if item["kind"] == "paper" else None) or item["publishedAt"]
+
+
+def retain(items: list[dict], sources: dict[str, dict], now: datetime) -> list[dict]:
+    """Drop expired items and items from sources no longer configured."""
+    def alive(it):
+        life = LIFETIME_DAYS[it["kind"]]
+        if parse_iso(seen_date(it)) >= now - timedelta(days=life):
+            return True
+        # Still young enough to be re-ingested: keep it, so that it is not later reported as newly seen.
+        limit = sources[it["source"]].get("max_age_days", life)
+        return parse_iso(it["publishedAt"]) >= now - timedelta(days=limit)
+
+    return [it for it in items if it["source"] in sources and alive(it)]
+
+
+def priority(item: dict, weight: float, now: datetime) -> float:
+    age = max(0.0, (now - parse_iso(seen_date(item))).total_seconds() / 86400)
+    half_life = LIFETIME_DAYS[item["kind"]] / 3
+    return weight * math.exp(-0.7 * age / half_life) + 0.8 * item["buzz"]
+
+
+def select(items: list[dict], sources: dict[str, dict], now: datetime, limit: int = MAX_ITEMS) -> list[dict]:
+    ranked = sorted(items, key=lambda i: (-priority(i, sources[i["source"]]["weight"], now), i["id"]))
+    per_source: dict[str, int] = {}
+    pools: dict[str, list] = {t: [] for t in TOPIC_CAPS}
+    for it in ranked:
+        slug = it["source"]
+        if per_source.get(slug, 0) < 3 * sources[slug]["max_items"] and len(pools[it["topic"]]) < TOPIC_CAPS[it["topic"]]:
+            per_source[slug] = per_source.get(slug, 0) + 1
+            pools[it["topic"]].append(it)
+    chosen = [it for t, pool in pools.items() for it in pool[: TOPIC_FLOORS[t]]]
+    rest = [it for t, pool in pools.items() for it in pool[TOPIC_FLOORS[t]:]]
+    rest.sort(key=lambda i: (-priority(i, sources[i["source"]]["weight"], now), i["id"]))
+    chosen += rest[: max(0, limit - len(chosen))]
+    chosen = chosen[:limit]
+    return sorted(chosen, key=lambda i: (i["publishedAt"], i["id"]), reverse=True)
