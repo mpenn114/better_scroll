@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Runs on a booted emulator: installs the release APK and its test APK, leaves screenshots and
+# logcat in smoke-results/, and fails on a test failure, crash or ANR.
+set -euo pipefail
+pkg=io.github.mpenn114.betterscroll
+out=smoke-results
+apks=app/android/app/build/outputs/apk
+mkdir -p "$out"
+
+adb install -r "$apks/release/app-release.apk"
+adb install -r "$apks/androidTest/release/app-release-androidTest.apk"
+adb logcat -c
+adb shell am instrument -w "$pkg.test/androidx.test.runner.AndroidJUnitRunner" | tee "$out/instrument.txt"
+adb logcat -d > "$out/logcat.txt"
+adb pull "/sdcard/Android/data/$pkg/files/screens" "$out/" || echo "no screenshots"
+
+if grep -qE "FATAL EXCEPTION|ANR in $pkg" "$out/logcat.txt"; then
+  grep -A30 -E "FATAL EXCEPTION|ANR in $pkg" "$out/logcat.txt"
+  exit 1
+fi
+grep -qE "^OK \(" "$out/instrument.txt"

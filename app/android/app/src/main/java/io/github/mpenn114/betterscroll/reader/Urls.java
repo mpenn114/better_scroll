@@ -6,6 +6,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** Pure URL rules for the reader (no Android types, so they run in plain unit tests). */
 final class Urls {
@@ -61,6 +63,15 @@ final class Urls {
         } catch (MalformedURLException e) {
             return false;
         }
+    }
+
+    private static final Pattern ARXIV = Pattern.compile("^arxiv\\.org/(abs|pdf)/(.+?)(v\\d+)?(\\.pdf)?(\\?.*)?$");
+
+    /** True when {@code pdf} is the PDF of the arXiv abstract page {@code abs} (any version). */
+    static boolean isPdfOfAbstract(String abs, String pdf) {
+        Matcher a = ARXIV.matcher(key(abs));
+        Matcher p = ARXIV.matcher(key(pdf));
+        return a.matches() && p.matches() && a.group(1).equals("abs") && p.group(1).equals("pdf") && a.group(2).equals(p.group(2));
     }
 
     static boolean looksLikeConsent(String url) {

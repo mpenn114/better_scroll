@@ -30,6 +30,7 @@ public class ArticleReaderPlugin extends Plugin {
         liveId = System.currentTimeMillis();
         Intent intent = new Intent(getContext(), ReaderActivity.class)
             .putExtra(ReaderActivity.EXTRA_URL, url)
+            .putExtra(ReaderActivity.EXTRA_FALLBACK_URL, call.getString("fallbackUrl"))
             .putExtra(ReaderActivity.EXTRA_TITLE, call.getString("title", ""))
             .putExtra(ReaderActivity.EXTRA_DARK, "dark".equals(call.getString("theme")))
             .putExtra(ReaderActivity.EXTRA_MEASURE, call.getBoolean("measure", true))

@@ -8,8 +8,29 @@ final class ArticleTracker {
     private final Set<String> accepted = new HashSet<>();
     private boolean userNavigated = false;
 
+    private final String original;
+    private String fallback;
+
     ArticleTracker(String url) {
+        this(url, null);
+    }
+
+    ArticleTracker(String url, String fallbackUrl) {
+        original = url;
+        fallback = Urls.toHttps(fallbackUrl);
         accepted.add(Urls.key(url));
+    }
+
+    /**
+     * The address to load because {@code failed} did not: returned at most once, only while the
+     * opened article itself is loading, and from then on counted as the article.
+     */
+    String takeFallback(String failed) {
+        if (fallback == null || userNavigated || !isArticle(failed)) return null;
+        String next = fallback;
+        fallback = null;
+        accept(next);
+        return next;
     }
 
     /** A link or form navigation. {@code from} is the page on screen when it started. */
@@ -29,7 +50,7 @@ final class ArticleTracker {
     }
 
     boolean isArticle(String url) {
-        return !Urls.looksLikeConsent(url) && accepted.contains(Urls.key(url));
+        return !Urls.looksLikeConsent(url) && (accepted.contains(Urls.key(url)) || Urls.isPdfOfAbstract(original, url));
     }
 
     private void accept(String url) {

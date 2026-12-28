@@ -66,6 +66,7 @@ import org.json.JSONObject;
 public class ReaderActivity extends AppCompatActivity {
 
     static final String EXTRA_URL = "url";
+    static final String EXTRA_FALLBACK_URL = "fallbackUrl";
     static final String EXTRA_TITLE = "title";
     static final String EXTRA_DARK = "dark";
     static final String EXTRA_MEASURE = "measure";
@@ -99,6 +100,7 @@ public class ReaderActivity extends AppCompatActivity {
     private TextView hostView;
     private PdfScreen pdf;
     private boolean pdfIsArticle;
+    private boolean pdfIsRoot; // nothing to go back to: it was opened, or fallen back to, directly
     private String extractScript;
 
     private int bg, ink, ink2, line, accent;
@@ -119,7 +121,7 @@ public class ReaderActivity extends AppCompatActivity {
             return;
         }
         restore(state);
-        tracker = new ArticleTracker(url);
+        tracker = new ArticleTracker(url, getIntent().getStringExtra(EXTRA_FALLBACK_URL));
         lastTouch = SystemClock.elapsedRealtime();
         extractScript = readAsset("reader/extract.js");
         PdfScreen.sweep(new File(getCacheDir(), "reader-pdf"));
@@ -139,8 +141,12 @@ public class ReaderActivity extends AppCompatActivity {
             }
         });
 
-        if (Urls.looksLikePdf(url)) showPdf(url, true);
-        else web.loadUrl(url);
+        if (Urls.looksLikePdf(url)) {
+            showPdf(url, true);
+            pdfIsRoot = true;
+        } else {
+            web.loadUrl(url);
+        }
     }
 
     private void restore(Bundle state) {
@@ -320,18 +326,22 @@ public class ReaderActivity extends AppCompatActivity {
             @Override
             public void onReceivedSslError(WebView v, SslErrorHandler h, SslError error) {
                 h.cancel();
-                if (error.getUrl() != null && tracker.isArticle(error.getUrl())) status = "failed";
+                String failed = error.getUrl();
+                if (failed != null && tracker.isArticle(failed)) {
+                    if (fallBack(failed)) return;
+                    status = "failed";
+                }
                 notice("Secure connection failed");
             }
 
             @Override
             public void onReceivedError(WebView v, WebResourceRequest request, WebResourceError error) {
-                if (request.isForMainFrame() && tracker.isArticle(request.getUrl().toString())) status = "failed";
+                if (request.isForMainFrame()) articleFailed(request.getUrl().toString());
             }
 
             @Override
             public void onReceivedHttpError(WebView v, WebResourceRequest request, WebResourceResponse response) {
-                if (request.isForMainFrame() && tracker.isArticle(request.getUrl().toString())) status = "failed";
+                if (request.isForMainFrame()) articleFailed(request.getUrl().toString());
             }
 
             @Override
@@ -361,8 +371,9 @@ public class ReaderActivity extends AppCompatActivity {
 
             @Override
             public void failed(String message) {
-                if (pdfIsArticle) status = "failed";
                 showProgress(100);
+                if (pdfIsArticle && fallBack(target)) return;
+                if (pdfIsArticle) status = "failed";
                 notice(message);
             }
         });
@@ -371,16 +382,43 @@ public class ReaderActivity extends AppCompatActivity {
         content.addView(screen.view());
     }
 
+    /** The article did not load: silently switch to the fallback address, if there is one. */
+    private boolean fallBack(String failed) {
+        String next = tracker.takeFallback(failed);
+        if (next == null) return false;
+        status = "ok";
+        maxDepth = 0;
+        words = 0;
+        // Posted: WebView is still in the middle of reporting the failure.
+        handler.post(() -> {
+            if (web == null) return;
+            web.stopLoading();
+            if (Urls.looksLikePdf(next)) {
+                showPdf(next, true);
+                pdfIsRoot = true;
+            } else {
+                closePdf();
+                web.loadUrl(next);
+            }
+        });
+        return true;
+    }
+
+    private void articleFailed(String failed) {
+        if (tracker.isArticle(failed) && !fallBack(failed)) status = "failed";
+    }
+
     private void closePdf() {
         if (pdf == null) return;
         content.removeView(pdf.view());
         pdf.close();
         pdf = null;
+        pdfIsRoot = false;
         web.setVisibility(View.VISIBLE);
     }
 
     private void back() {
-        if (pdf != null && web.getUrl() != null) {
+        if (pdf != null && !pdfIsRoot && web.getUrl() != null) {
             closePdf();
             showProgress(100);
             showAddress(web.getUrl());

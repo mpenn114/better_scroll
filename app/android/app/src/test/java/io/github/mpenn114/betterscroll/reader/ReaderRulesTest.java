@@ -46,6 +46,33 @@ public class ReaderRulesTest {
     }
 
     @Test
+    public void fallbackIsUsedOnceAndCountsAsTheArticle() {
+        ArticleTracker t = new ArticleTracker("https://arxiv.org/html/2501.00001", "http://arxiv.org/pdf/2501.00001");
+        assertNull(t.takeFallback("https://example.com/unrelated"));
+        assertEquals("https://arxiv.org/pdf/2501.00001", t.takeFallback("https://arxiv.org/html/2501.00001"));
+        assertTrue(t.isArticle("https://arxiv.org/pdf/2501.00001"));
+        assertNull(t.takeFallback("https://arxiv.org/pdf/2501.00001"));
+    }
+
+    @Test
+    public void noFallbackAfterTappingElsewhere() {
+        ArticleTracker t = new ArticleTracker(ARTICLE, "https://example.com/copy");
+        t.navigation(ARTICLE, "https://example.com/other", true, false);
+        assertNull(t.takeFallback(ARTICLE));
+    }
+
+    @Test
+    public void thePdfOfTheSameAbstractCounts() {
+        ArticleTracker t = new ArticleTracker("https://arxiv.org/abs/2501.00001v2");
+        t.navigation("https://arxiv.org/abs/2501.00001v2", "https://arxiv.org/pdf/2501.00001", true, false);
+        assertTrue(t.isArticle("https://arxiv.org/pdf/2501.00001"));
+        assertTrue(t.isArticle("https://arxiv.org/pdf/2501.00001v2.pdf"));
+        assertFalse(t.isArticle("https://arxiv.org/pdf/2501.00002"));
+        assertFalse(new ArticleTracker(ARTICLE).isArticle("https://arxiv.org/pdf/2501.00001"));
+        assertTrue(Urls.isPdfOfAbstract("https://arxiv.org/abs/math/0309136", "https://arxiv.org/pdf/math/0309136v1"));
+    }
+
+    @Test
     public void passesThroughConsentWalls() {
         ArticleTracker t = new ArticleTracker(ARTICLE);
         String wall = "https://consent.example.net/collect";
