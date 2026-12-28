@@ -6,13 +6,15 @@ posterior answers by forward simulation from the stated prior and likelihood.
 import csv
 import datetime as dt
 import json
+import re
 import sys
 
 import chess
 import numpy as np
 from scipy.special import gammaln
 
-from . import posterior
+from . import lineup, posterior
+from .build_lineups import fold
 from .chess_daily import DATA
 from .rng import seed_int
 
@@ -111,20 +113,6 @@ def duo(p, date):
     check(found == [p["solution"]], f"duo solutions: {len(found)}")
 
 
-def sudoku(p, date):
-    def unit(i, j):
-        return i // 6 == j // 6 or i % 6 == j % 6 or (i // 12 == j // 12 and i % 6 // 3 == j % 6 // 3)
-
-    def ok(g, i):
-        return all(j == i or g[j] != g[i] for j in range(36) if unit(i, j))
-
-    givens = p["givens"]
-    check(all(v is None or v == p["solution"][i] for i, v in enumerate(givens)), "givens mismatch")
-    go, found = _count(36, range(1, 7), ok)
-    go([None if v is None else (v,) for v in givens])
-    check(found == [p["solution"]], f"sudoku solutions: {len(found)}")
-
-
 # ------------------------------------------------------------------ trail
 def trail(p, date):
     n, path = p["n"], p["solution"]
@@ -184,6 +172,39 @@ def trail(p, date):
 
     go(end, ((1 << N) - 1) ^ (1 << end), K - 1, [end])
     check(found == [path], f"trail solutions: {len(found)}")
+
+
+# ------------------------------------------------------------------ lineup
+LINEUP_KEYS = {"matchId", "competition", "stage", "season", "date", "venue", "home", "away", "score", "side",
+               "formation", "players"}
+
+
+def lineup_puzzle(p, date=None):
+    """Invariants every bank entry must satisfy (facts are checked at build time)."""
+    where = p["matchId"]
+    check(set(p) <= LINEUP_KEYS and p["side"] in ("home", "away"), f"{where}: keys")
+    check("2011-01-01" <= p["date"] <= "2026-12-31", f"{where}: date")
+    check(re.fullmatch(r"\d+-\d+( \((aet|\d+-\d+ pens|aet, \d+-\d+ pens)\))?", p["score"]), f"{where}: score")
+    check(p["competition"] and p["season"] and p["home"] != p["away"], f"{where}: header")
+    players = p["players"]
+    starters, subs = players[:11], players[11:]
+    check(len(starters) == 11 and all(x["started"] for x in starters), f"{where}: 11 starters")
+    check([x["position"] for x in starters].count("GK") == 1 and starters[0]["position"] == "GK", f"{where}: keeper")
+    check(len(subs) <= 7 and not any(x["started"] for x in subs), f"{where}: subs")
+    minutes = [x["minuteOn"] for x in subs]
+    check(minutes == sorted(minutes) and all(1 <= m <= 120 for m in minutes), f"{where}: minutes")
+    check(len({(x["x"], x["y"]) for x in starters}) == 11, f"{where}: spots overlap")
+    check(all(0 <= x["x"] <= 1 and 0 <= x["y"] <= 1 for x in starters), f"{where}: spots")
+    check(sum(map(int, p["formation"].split("-"))) == 10, f"{where}: formation")
+    check(len({x["name"] for x in players}) == len(players), f"{where}: duplicate player")
+    for x in players:
+        who = f"{where} {x['name']}"
+        check(x["position"] in ("GK", "DF", "MF", "FW") and x["nationality"] and x["initials"], f"{who}: fields")
+        check(x["accept"] and all(a == fold(a) and a for a in x["accept"]), f"{who}: accept")
+        check(fold(x["name"]) in x["accept"], f"{who}: full name not accepted")
+        check(x["career"] and all(c["club"] and re.fullmatch(r"\d{4}", c["from"]) and c.get("to", "9999") >= c["from"]
+                                  for c in x["career"]), f"{who}: career")
+        check([c["from"] for c in x["career"]][0] <= p["date"][:4], f"{who}: career starts after match")
 
 
 # ------------------------------------------------------------------ chess
@@ -328,11 +349,15 @@ def posterior_puzzle(p, date):
             agrees(0.9, float(w[x <= rnd["hi"]].sum()))
 
 
-CHECKS = {"crowns": crowns, "duo": duo, "trail": trail, "sudoku": sudoku,
+CHECKS = {"crowns": crowns, "duo": duo, "trail": trail, "lineup": lineup_puzzle,
           "chess": chess_puzzle, "posterior": posterior_puzzle}
 
 
 def validate(games):
+    bank = lineup.bank()
+    check(len({p["matchId"] for p in bank}) == len(bank), "duplicate matchId in bank")
+    for p in bank:
+        lineup_puzzle(p)
     check(games["version"] == 1, "version")
     dates = [d["date"] for d in games["days"]]
     check(dates == sorted(set(dates), reverse=True), "days not newest first")

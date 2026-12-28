@@ -7,14 +7,14 @@ from pathlib import Path
 
 import pytest
 
-from games_gen import __main__ as cli, chess_daily, crowns, duo, posterior, sudoku, trail, validate
+from games_gen import __main__ as cli, chess_daily, crowns, duo, lineup, posterior, trail, validate
 
 ROOT = Path(__file__).resolve().parents[2]
 DATES = [(dt.date(2027, 1, 1) + dt.timedelta(i)).isoformat() for i in range(60)]
 
 
 @pytest.mark.parametrize("module,check", [
-    (crowns, validate.crowns), (duo, validate.duo), (sudoku, validate.sudoku),
+    (crowns, validate.crowns), (duo, validate.duo), (lineup, validate.lineup_puzzle),
     (trail, validate.trail), (chess_daily, validate.chess_puzzle)])
 def test_sixty_days(module, check):
     for date in DATES:
@@ -51,6 +51,16 @@ def test_posterior_rotation_and_wording():
         days.append(names)
 
 
+def test_lineup_bank_and_schedule():
+    bank = lineup.bank()
+    assert len(bank) >= 1000
+    for p in bank:
+        validate.lineup_puzzle(p)
+    days = [lineup.generate((lineup.EPOCH + dt.timedelta(i)).isoformat()) for i in range(len(bank))]
+    assert len({p["matchId"] for p in days}) == len(bank)
+    assert all(a[a["side"]] != b[b["side"]] for a, b in zip(days, days[1:]))
+
+
 def test_chess_no_repeats():
     ids = [chess_daily.generate((dt.date(2027, 1, 1) + dt.timedelta(i)).isoformat())["id"] for i in range(2000)]
     assert len(set(ids)) == len(ids)
@@ -69,6 +79,6 @@ def test_deterministic_across_processes(tmp_path):
 
 def test_validator_rejects_tampering():
     day = cli.day("2027-02-01")
-    day["sudoku"]["givens"] = [None] * 36
+    day["lineup"] = {**day["lineup"], "players": day["lineup"]["players"][1:]}
     with pytest.raises(AssertionError):
         validate.validate({"version": 1, "days": [day]})

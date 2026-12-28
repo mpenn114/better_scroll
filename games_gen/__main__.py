@@ -4,10 +4,10 @@ import json
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import chess_daily, crowns, duo, posterior, sudoku, trail
+from . import chess_daily, crowns, duo, lineup, posterior, trail
 
 GAMES = {"crowns": crowns.generate, "duo": duo.generate, "trail": trail.generate,
-         "sudoku": sudoku.generate, "chess": chess_daily.generate, "posterior": posterior.generate}
+         "lineup": lineup.generate, "chess": chess_daily.generate, "posterior": posterior.generate}
 
 
 def day(date: str) -> dict:
