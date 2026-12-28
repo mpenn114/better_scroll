@@ -18,7 +18,7 @@ import { StatsView } from './StatsView';
 type Sub = 'saved' | 'model' | 'stats' | 'credits' | null;
 
 export function YouScreen({ active }: { active: boolean }) {
-  const { settings, saved, liked, model } = useStore();
+  const { settings, saved, liked, hidden, model } = useStore();
   const [sub, setSub] = useState<Sub>(null);
   const [url, setUrl] = useState(settings.dataUrl);
   const [incoming, setIncoming] = useState<Backup | null>(null);
@@ -130,7 +130,7 @@ export function YouScreen({ active }: { active: boolean }) {
               <h1>Saved</h1>
               {list.length === 0 && <div className="empty"><h2>Nothing saved yet</h2><p>Use the bookmark on any story or paper to keep it here.</p></div>}
               {list.map(({ item }) => (
-                <ItemCard key={item.id} item={item} variant={item.kind === 'paper' ? 'paper' : 'compact'} liked={!!liked[item.id]} saved />
+                <ItemCard key={item.id} item={item} variant={item.kind === 'paper' ? 'paper' : 'compact'} liked={!!liked[item.id]} down={!!hidden[item.id]} saved />
               ))}
             </div>
           )}

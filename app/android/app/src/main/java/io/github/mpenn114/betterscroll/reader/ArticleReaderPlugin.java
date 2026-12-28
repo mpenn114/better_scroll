@@ -9,6 +9,7 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import java.util.ArrayList;
 
 @CapacitorPlugin(name = "ArticleReader")
 public class ArticleReaderPlugin extends Plugin {
@@ -34,8 +35,17 @@ public class ArticleReaderPlugin extends Plugin {
             .putExtra(ReaderActivity.EXTRA_TITLE, call.getString("title", ""))
             .putExtra(ReaderActivity.EXTRA_DARK, "dark".equals(call.getString("theme")))
             .putExtra(ReaderActivity.EXTRA_MEASURE, call.getBoolean("measure", true))
-            .putExtra(ReaderActivity.EXTRA_OPENED_AT, liveId);
+            .putExtra(ReaderActivity.EXTRA_OPENED_AT, liveId)
+            .putExtra(ReaderActivity.EXTRA_CAN_DOWNVOTE, call.getBoolean("downvote", false))
+            .putExtra(ReaderActivity.EXTRA_SPANISH, call.getBoolean("spanish", false))
+            .putStringArrayListExtra(ReaderActivity.EXTRA_SAVED_WORDS, strings(call.getArray("savedWordIds")));
         startActivityForResult(call, intent, "closed");
+    }
+
+    private static ArrayList<String> strings(JSArray array) {
+        ArrayList<String> out = new ArrayList<>();
+        for (int i = 0; array != null && i < Math.min(array.length(), 5000); i++) out.add(array.optString(i));
+        return out;
     }
 
     @ActivityCallback

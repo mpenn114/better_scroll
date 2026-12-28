@@ -2,11 +2,15 @@
 import { useSyncExternalStore } from 'react';
 import { loadLocal, loadRemote, newer, type DataMap } from './data';
 import * as R from './recommender';
+import { toast } from '../components/toast';
 import { allKeys, freeze, getJSON, remove, setJSON } from './storage';
 import { DEFAULT_DATA_URL } from '../config';
 import { dateKey, isLocked, readingDay, type ReadEntry } from './gate';
 import { creditNivResult, isNivResult } from './niv';
 import { openInApp, takePending, type Result } from './open';
+import type { Entry } from '../spanish/dict';
+import type { Grade } from '../spanish/srs';
+import * as W from '../spanish/words';
 import { applyResult, emptyReading, formatOf, noteOpen, type Reading } from './reading';
 import { addReading, count, flushUsage, KEEP_DAYS, pauseUsage, resumeUsage } from './usage';
 import type { FeedItem } from './types';
@@ -22,7 +26,7 @@ export interface State {
   model: R.Model;
   liked: Record<string, number>;
   saved: Record<string, Saved>;
-  hidden: Record<string, number>; // "less like this"
+  hidden: Record<string, number>; // downvoted items: never shown again
   seen: Record<string, number>;
   progress: Record<string, LessonProgress>; // 'courseId/lessonId'
   lastLesson: string;
@@ -33,6 +37,7 @@ export interface State {
   offline: boolean;
   locked: boolean; // the daily reading gate
   reading: Reading;
+  spanish: W.Spanish; // saved words and their reviews
 }
 
 const defaults = (): Settings => ({ onboarded: false, levels: R.DEFAULT_LEVELS, theme: 'system', muted: [], dataUrl: DEFAULT_DATA_URL, gate: true });
@@ -40,9 +45,10 @@ const defaults = (): Settings => ({ onboarded: false, levels: R.DEFAULT_LEVELS, 
 let state: State = {
   ready: false, settings: defaults(), model: R.createModel(), liked: {}, saved: {}, hidden: {}, seen: {},
   progress: {}, lastLesson: '', feed: null, games: null, courses: null, loading: true, offline: false, locked: true, reading: emptyReading(),
+  spanish: W.emptySpanish(),
 };
 const listeners = new Set<() => void>();
-const PERSISTED = ['settings', 'liked', 'saved', 'hidden', 'seen', 'progress', 'lastLesson', 'reading'] as const;
+const PERSISTED = ['settings', 'liked', 'saved', 'hidden', 'seen', 'progress', 'lastLesson', 'reading', 'spanish'] as const;
 const dirty = new Set<keyof State>();
 let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -64,8 +70,8 @@ export function set(patch: Partial<State>): void {
 export const get = () => state;
 export const useStore = () => useSyncExternalStore((l) => (listeners.add(l), () => listeners.delete(l)), get);
 
-const prune = (r: Record<string, number>) =>
-  Object.fromEntries(Object.entries(r).filter(([, t]) => Date.now() - t < 45 * 86_400_000));
+const prune = (r: Record<string, number>, days = 45) =>
+  Object.fromEntries(Object.entries(r).filter(([, t]) => Date.now() - t < days * 86_400_000));
 
 export async function init(): Promise<void> {
   const [settings, saved, liked, hidden, seen, progress, lastLesson, rawModel] = await Promise.all([
@@ -74,13 +80,15 @@ export async function init(): Promise<void> {
     getJSON('lastLesson', ''), getJSON<unknown>('model', null),
   ]);
   const reading = { ...emptyReading(), ...(await getJSON<Partial<Reading>>('reading', {})) };
-  const s = { ...defaults(), ...settings };
+  const s = { ...defaults(), ...settings, levels: R.fillLevels(settings.levels) };
+  const spanish = { ...W.emptySpanish(), ...(await getJSON<Partial<W.Spanish>>('spanish', {})) };
   const stored = R.deserialise(rawModel);
   const model = stored ? R.forget(stored) : R.createModel(s.levels);
-  set({ settings: s, saved, liked, hidden: prune(hidden), seen: prune(seen), progress, lastLesson, model, reading: pruneReading(reading) });
+  set({ settings: s, saved, liked, hidden: prune(hidden, KEEP_DAYS), seen: prune(seen), progress, lastLesson, model, reading: pruneReading(reading), spanish });
   // Before the gate: a chapter read on the NIV page just before the app was killed still counts.
   const pending = await takePending();
   for (const result of pending) if (isNivResult(result)) await creditNivResult(result);
+  for (const result of pending) if (!isNivResult(result)) applyWords(result);
   await evaluateGate();
   const [feed, games, courses] = await Promise.all([loadLocal('feed'), loadLocal('games'), loadLocal('courses')]);
   setFeed(feed);
@@ -139,6 +147,7 @@ const toggled = <T>(r: Record<string, T>, k: string, v: T) => {
 };
 
 export function toggleLike(item: FeedItem) {
+  if (state.hidden[item.id]) undoDownvote(item); // liking a downvoted item takes the downvote back
   if (!state.liked[item.id]) {
     record(item, 'like');
     count('liked', item.topic);
@@ -152,12 +161,34 @@ export function toggleSave(item: FeedItem) {
   }
   set({ saved: toggled(state.saved, item.id, { item, t: Date.now() }) });
 }
-export function lessLike(item: FeedItem) {
-  record(item, 'less');
-  set({ hidden: { ...state.hidden, [item.id]: Date.now() } });
+// What Undo needs beyond the model's own record, kept for this run of the app only.
+const undoable = new Map<string, { before: R.Model; after: R.Model; liked?: number }>();
+
+export function downvote(item: FeedItem) {
+  if (state.hidden[item.id]) return;
+  const before = state.model;
+  const model = R.downvote(before, item);
+  undoable.set(item.id, { before, after: model, liked: state.liked[item.id] });
+  // A like is withdrawn on screen; the downvote far outweighs what it taught.
+  const liked = { ...state.liked };
+  delete liked[item.id];
+  count('downvoted', item.topic);
+  set({ model, liked, hidden: { ...state.hidden, [item.id]: Date.now() } });
 }
-export function undoHide(id: string) {
-  set({ hidden: toggled(state.hidden, id, 0) });
+export function undoDownvote(item: FeedItem) {
+  const at = state.hidden[item.id];
+  if (!at) return;
+  const u = undoable.get(item.id);
+  undoable.delete(item.id);
+  const hidden = { ...state.hidden };
+  delete hidden[item.id];
+  count('downvoted', item.topic, -1, at);
+  set({
+    // Untouched since the downvote: put the old model back exactly. Otherwise subtract the downvote.
+    model: u && u.after === state.model ? u.before : R.undoDownvote(state.model, item),
+    liked: u?.liked ? { ...state.liked, [item.id]: u.liked } : state.liked,
+    hidden,
+  });
 }
 export function markSeen(item: FeedItem) {
   if (state.seen[item.id]) return;
@@ -178,10 +209,31 @@ export function unmute(id: string) {
   setSettings({ muted: state.settings.muted.filter((m) => m.id !== id) });
 }
 export function resetModel() {
+  undoable.clear();
   set({ model: R.setEmbVersion(R.createModel(state.settings.levels), state.model.embVersion) });
 }
 export function setProgress(key: string, patch: LessonProgress) {
   set({ progress: { ...state.progress, [key]: { ...state.progress[key], ...patch } } });
+}
+
+// ---- Spanish words ------------------------------------------------------------------------
+
+export function toggleWord(word: string, entry: Entry): void {
+  const w = W.makeWord(word, entry);
+  set({ spanish: state.spanish.words[w.id] ? W.removeWord(state.spanish, w.id) : W.addWord(state.spanish, w) });
+}
+export function removeSavedWord(id: string): void {
+  set({ spanish: W.removeWord(state.spanish, id) });
+}
+export function rateWord(id: string, grade: Grade): void {
+  set({ spanish: W.rate(state.spanish, id, grade) });
+}
+/** Words saved or removed in the reader. Safe to apply twice. */
+function applyWords(result: Result): void {
+  const spanish = W.applySaved(state.spanish, result.savedWords);
+  if (spanish === state.spanish) return;
+  set({ spanish });
+  flush();
 }
 
 // ---- opening and reading ------------------------------------------------------------------
@@ -201,6 +253,11 @@ function applyReading(result: Result): void {
   if (result.openedAt > 0) addReading(applied.seconds, result.openedAt);
   const item = findItem(applied.opened.id);
   if (!item) return;
+  // Downvoted from the reader's menu: however far it was read, that is not a point in its favour.
+  if (result.downvote) {
+    downvote(item);
+    return toast('Downvoted. You’ll see fewer like this.');
+  }
   if (applied.cls === 'full') record(item, 'read');
   else if (applied.bounced) record(item, 'bounce');
 }
@@ -211,8 +268,12 @@ async function openMeasured(item: FeedItem, url: string, fallbackUrl?: string): 
   set({ reading: noteOpen(state.reading, url, { key, id: item.id, topic: item.topic, format }) });
   flush(); // the app may be killed while the reader is up
   pauseUsage();
-  const result = await openInApp(url, item.title, { measure: true, fallbackUrl });
+  const result = await openInApp(url, item.title, {
+    measure: true, fallbackUrl, downvote: !state.hidden[item.id],
+    ...(item.lang === 'es' && { spanish: true, savedWordIds: Object.keys(state.spanish.words) }),
+  });
   resumeUsage();
+  if (result) applyWords(result);
   if (result) applyReading(state.reading.opens[result.url] ? result : { ...result, url });
 }
 
@@ -255,11 +316,14 @@ export function checkBackup(x: unknown): string | null {
   const b = x as Backup;
   if (!isRecord(x) || b.app !== 'better-scroll' || b.version !== 1 || !isRecord(b.data)) return 'That file is not a Better Scroll backup.';
   const d = b.data;
-  for (const k of ['settings', 'liked', 'saved', 'hidden', 'seen', 'progress', 'usage', 'reading'])
+  for (const k of ['settings', 'liked', 'saved', 'hidden', 'seen', 'progress', 'usage', 'reading', 'spanish'])
     if (k in d && !isRecord(d[k])) return `The backup has a damaged "${k}" section.`;
   if ('model' in d && !R.deserialise(d.model)) return 'The backup has a damaged model.';
   const s = d.settings as Partial<Settings> | undefined;
-  if (s?.levels && !R.TOPICS.every((t) => ['none', 'some', 'lots'].includes(s.levels![t]))) return 'The backup has damaged topic levels.';
+  // Spanish arrived later, so a backup may not mention it.
+  if (s?.levels && !R.TOPICS.every((t) => ['none', 'some', 'lots'].includes(s.levels![t]) || (t === 'spanish' && s.levels![t] === undefined))) return 'The backup has damaged topic levels.';
+  const words = (d.spanish as Partial<W.Spanish> | undefined)?.words;
+  if (words && !Object.values(words).every((w) => w?.id && w.lemma !== undefined && w.gloss)) return 'The backup has damaged saved words.';
   if (s?.muted && !Array.isArray(s.muted)) return 'The backup has damaged settings.';
   if (d.saved && !Object.values(d.saved as State['saved']).every((v) => v?.item?.id && v.item.title && v.item.url && R.TOPICS.includes(v.item.topic)))
     return 'The backup has damaged saved items.';

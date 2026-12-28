@@ -1,10 +1,10 @@
 import type { Topic } from './types';
 
 export const TOPIC_NAMES: Record<Topic, string> = {
-  football: 'Football', cricket: 'Cricket', chess: 'Chess', ai: 'AI', tech: 'Tech', stats: 'Statistics', ml: 'ML', politics: 'Current affairs',
+  football: 'Football', cricket: 'Cricket', chess: 'Chess', ai: 'AI', tech: 'Tech', stats: 'Statistics', ml: 'ML', politics: 'Current affairs', spanish: 'Español',
 };
 /** Where there is room to spell it out. */
-export const TOPIC_LONG: Record<Topic, string> = { ...TOPIC_NAMES, politics: 'Politics & current affairs' };
+export const TOPIC_LONG: Record<Topic, string> = { ...TOPIC_NAMES, politics: 'Politics & current affairs', spanish: 'Spanish' };
 export const topicColour = (t: Topic) => `var(--t-${t})`;
 
 export function ago(iso: string, now = Date.now()): string {

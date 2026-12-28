@@ -112,7 +112,7 @@ function DayChart({ rows }: { rows: ReturnType<typeof summarise>['rows'] }) {
 }
 
 export function StatsView({ readLog }: { readLog: ReadEntry[] }) {
-  const { reading } = useStore();
+  const { reading, spanish } = useStore();
   const [range, setRange] = useState<keyof typeof RANGES>('7');
   const [confirm, setConfirm] = useState(false);
   const [, setCleared] = useState(0);
@@ -126,7 +126,9 @@ export function StatsView({ readLog }: { readLog: ReadEntry[] }) {
   const opened = TOPICS.map((t) => ({ t, n: u.byTopic.opened[t] ?? 0 })).filter((x) => x.n).sort((a, b) => b.n - a.n);
   const totalOpened = opened.reduce((a, x) => a + x.n, 0);
   const finish = TOPICS.filter((t) => r.topics[t]);
-  const empty = u.sum < 60 && !totalOpened && !u.chapters && !u.lessons && !puzzles && !r.opened && !r.abstractsOpened;
+  const wordCount = Object.keys(spanish.words).length;
+  const reviewed = u.rows.reduce((a, row) => a + (spanish.reviews[row.date] ?? 0), 0);
+  const empty = !wordCount && !reviewed && u.sum < 60 && !totalOpened && !u.chapters && !u.lessons && !puzzles && !r.opened && !r.abstractsOpened;
   const change = u.previous >= 60 ? Math.round((100 * (u.sum - u.previous)) / u.previous) : null;
   const before = n === 1 ? 'yesterday' : `the previous ${n} days`;
 
@@ -188,7 +190,7 @@ export function StatsView({ readLog }: { readLog: ReadEntry[] }) {
             <>
               <h3 className="sect">Opened, by topic</h3>
               <Bars share rows={opened.map((x) => ({ key: x.t, label: TOPIC_NAMES[x.t], value: x.n / totalOpened, text: `${Math.round((100 * x.n) / totalOpened)}%`, colour: topicColour(x.t) }))} />
-              <p className="note">Cards seen {sumOf(u.byTopic.seen)}, liked {sumOf(u.byTopic.liked)}, saved {sumOf(u.byTopic.saved)}.</p>
+              <p className="note">Cards seen {sumOf(u.byTopic.seen)}, liked {sumOf(u.byTopic.liked)}, saved {sumOf(u.byTopic.saved)}, downvoted {sumOf(u.byTopic.downvoted)}.</p>
             </>
           )}
 
@@ -199,6 +201,15 @@ export function StatsView({ readLog }: { readLog: ReadEntry[] }) {
             <div><b>{u.lessons}</b><span>lesson{s(u.lessons)}</span></div>
             <div><b>{puzzles}</b><span>puzzle{s(puzzles)}</span></div>
           </div>
+          {(wordCount > 0 || reviewed > 0) && (
+            <>
+              <h3 className="sect">Español</h3>
+              <div className="tiles">
+                <div><b>{wordCount}</b><span>word{s(wordCount)} saved</span></div>
+                <div><b>{reviewed}</b><span>review{s(reviewed)} in this period</span></div>
+              </div>
+            </>
+          )}
         </>
       )}
       <p className="note">

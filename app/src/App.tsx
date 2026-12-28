@@ -142,7 +142,8 @@ export function App() {
     <div className={locked ? 'app gated' : 'app'}>
       <div className="screens">
         {screen('feed', '', <FeedScreen gameStatus={gameStatus} onGame={(id) => { setGame(id); setTab('play'); }}
-          onLesson={(courseId, lessonId) => { setLearn({ courseId, lessonId }); setTab('learn'); }} />)}
+          onLesson={(courseId, lessonId) => { setLearn({ courseId, lessonId }); setTab('learn'); }}
+          onSpanish={() => { setLearn({ spanish: true }); setTab('learn'); }} />)}
         {screen('learn', '', <Suspense fallback={loading}><LearnScreen active={tab === 'learn'} route={learn} onRoute={setLearn} /></Suspense>)}
         {screen('play', '', <div className="screen-scroll play" ref={playScroll}>{play ? <play.default games={s.games} openGame={game} onOpenGame={setGame} /> : loading}</div>)}
         {screen('bible', 'bible', (

@@ -21,7 +21,7 @@
     "@capacitor/share": "^9.0.3",
     "@capacitor/status-bar": "^9.0.4",
     "@fontsource-variable/inter": "^6.0.1",
-    "@fontsource-variable/source-serif-4": "^6.0.2",
+    "@fontsource-variable/literata": "^6.0.2",
     "chess.js": "^1.4.0",
     "katex": "^0.19.4",
     "marked": "^18.4.4",

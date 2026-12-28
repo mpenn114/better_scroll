@@ -14,6 +14,8 @@ import android.graphics.Rect;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.View;
+import android.view.ViewGroup;
+import android.webkit.WebView;
 import android.view.WindowInsets;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -27,6 +29,8 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 import org.json.JSONObject;
 import org.junit.Before;
@@ -211,6 +215,91 @@ public class SmokeTest {
         assertTrue(result.toString(), result.optInt("pages") > 1);
     }
 
+    /** Tap a word in a Spanish article, save it, and find it in the reader's result. */
+    @Test
+    public void spanishWord() throws Exception {
+        app.getSharedPreferences("article_reader", Context.MODE_PRIVATE).edit().clear().commit();
+        app.startActivity(new Intent().setClassName(app, READER)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            .putExtra("url", "https://es.wikipedia.org/wiki/Madrid")
+            .putExtra("title", "Smoke test")
+            .putExtra("spanish", true)
+            .putExtra("openedAt", System.currentTimeMillis()));
+        assertNotNull("reader did not open", device.wait(Until.findObject(By.desc("Close")), WAIT));
+        SystemClock.sleep(15_000);
+
+        // A common word in a plain (not linked) part of a paragraph, scrolled to the middle.
+        String locate = "(function(){var words=/(^|[^\\p{L}])(ciudad|también|entre|desde|sobre|como|para)(?![\\p{L}])/u;"
+            + "var ps=document.querySelectorAll('#mw-content-text p');"
+            + "for(var i=0;i<ps.length;i++){var w=document.createTreeWalker(ps[i],NodeFilter.SHOW_TEXT),n;"
+            + "while((n=w.nextNode())){if(n.parentElement.closest('a,sup'))continue;var m=words.exec(n.data);if(!m)continue;"
+            + "var r=document.createRange();r.setStart(n,m.index+m[1].length);r.setEnd(n,m.index+m[0].length);"
+            + "if(!r.getClientRects().length)continue;scrollBy(0,r.getBoundingClientRect().top-innerHeight/3);"
+            + "var q=r.getClientRects()[0];var v=visualViewport;"
+            + "return {word:m[2],x:(q.left+q.width/2-v.offsetLeft)/v.width,y:(q.top+q.height/2-v.offsetTop)/v.height};}}"
+            + "return null;})()";
+        UiObject2 star = null;
+        String word = null;
+        for (int attempt = 0; attempt < 3 && star == null; attempt++) {
+            JSONObject at = new JSONObject(evaluate(locate));
+            SystemClock.sleep(1500);
+            Rect web = webViewBounds();
+            word = at.getString("word");
+            device.click(web.left + (int) (at.getDouble("x") * web.width()), web.top + (int) (at.getDouble("y") * web.height()));
+            star = device.wait(Until.findObject(By.desc("Save word")), 5000);
+        }
+        shot("17-spanish-word");
+        assertNotNull("no word panel", star);
+        star.click();
+        assertNotNull("not saved", device.wait(Until.findObject(By.desc("Remove saved word")), 5000));
+        back(); // closes the panel, not the reader
+        assertTrue("panel still open", device.wait(Until.gone(By.desc("Close word")), 5000));
+        assertNotNull("reader closed too soon", device.findObject(By.desc("Close")));
+        device.pressBack();
+        assertTrue("back did not close the reader", device.wait(Until.gone(By.desc("Close")), 10_000));
+        SystemClock.sleep(1000);
+        Map<String, ?> saved = app.getSharedPreferences("article_reader", Context.MODE_PRIVATE).getAll();
+        assertEquals(1, saved.size());
+        JSONObject result = new JSONObject((String) saved.values().iterator().next());
+        JSONObject entry = result.getJSONArray("savedWords").getJSONObject(0);
+        assertEquals(result.toString(), word, entry.getString("word"));
+        assertTrue(result.toString(), entry.getString("sentence").contains(word));
+    }
+
+    private WebView findWebView(View view) {
+        if (view instanceof WebView) return (WebView) view;
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                WebView found = findWebView(group.getChildAt(i));
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private String evaluate(String script) throws Exception {
+        CountDownLatch done = new CountDownLatch(1);
+        String[] out = new String[1];
+        instrumentation.runOnMainSync(() -> findWebView(activity().getWindow().getDecorView()).evaluateJavascript(script, value -> {
+            out[0] = value;
+            done.countDown();
+        }));
+        assertTrue("script did not answer", done.await(10, TimeUnit.SECONDS));
+        return out[0];
+    }
+
+    private Rect webViewBounds() {
+        Rect out = new Rect();
+        instrumentation.runOnMainSync(() -> {
+            WebView web = findWebView(activity().getWindow().getDecorView());
+            int[] at = new int[2];
+            web.getLocationOnScreen(at);
+            out.set(at[0], at[1], at[0] + web.getWidth(), at[1] + web.getHeight());
+        });
+        return out;
+    }
+
     /** Opens the reader, scrolls, screenshots, presses back and returns what was recorded. */
     private JSONObject read(String url, String fallbackUrl, String name) throws Exception {
         app.getSharedPreferences("article_reader", Context.MODE_PRIVATE).edit().clear().commit();
@@ -221,6 +310,7 @@ public class SmokeTest {
             .putExtra("title", "Smoke test")
             .putExtra("openedAt", System.currentTimeMillis()));
         UiObject2 close = device.wait(Until.findObject(By.desc("Close")), WAIT);
+        if (close == null) shot(name + "-failed");
         assertNotNull("reader did not open", close);
         SystemClock.sleep(15_000);
         assertInside(close.getVisibleBounds());

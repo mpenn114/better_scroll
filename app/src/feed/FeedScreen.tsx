@@ -5,21 +5,23 @@ import { toast } from '../components/toast';
 import { SESSION_SIZE } from '../config';
 import { ago, TOPIC_NAMES, topicColour } from '../lib/format';
 import * as R from '../lib/recommender';
-import { get, markSeen, mute, lessLike, openItem, record, refresh, toggleSave, undoHide, useStore } from '../lib/store';
+import { get, markSeen, mute, openItem, record, refresh, toggleSave, useStore } from '../lib/store';
 import type { Feed, FeedItem, GameId, Topic } from '../lib/types';
-import { CourseCard, GameCard, ItemCard, type Variant } from './cards';
-import { compose, teasers, type Entry, type GameStatus, type Teaser } from './compose';
+import { dueWords } from '../spanish/words';
+import { CourseCard, DownvotedRow, GameCard, ReviewCard, ItemCard, type Variant } from './cards';
+import { compose, eligible, teasers, type Entry, type GameStatus, type Teaser } from './compose';
 import { shareItem } from './share';
 
-interface Session { feed: Feed; seed: number; hidden: Set<string>; seen: Set<string>; teasers: Teaser[]; games: GameStatus[] }
+interface Session { feed: Feed; seed: number; hidden: Set<string>; seen: Set<string>; teasers: Teaser[]; games: GameStatus[]; due: number }
 
 interface Props {
   gameStatus: GameStatus[];
   onLesson: (courseId: string, lessonId: string) => void;
   onGame: (id: GameId) => void;
+  onSpanish: () => void;
 }
 
-export function FeedScreen({ gameStatus, onLesson, onGame }: Props) {
+export function FeedScreen({ gameStatus, onLesson, onGame, onSpanish }: Props) {
   const s = useStore();
   const [topic, setTopic] = useState<Topic | null>(null);
   const [session, setSession] = useState<Session | null>(null);
@@ -42,6 +44,7 @@ export function FeedScreen({ gameStatus, onLesson, onGame }: Props) {
       seen: new Set(Object.keys(st.seen)),
       teasers: teasers(st.courses, (k) => !!st.progress[k]?.done),
       games: status.current.filter((g) => !g.done),
+      due: dueWords(st.spanish).length,
     });
     setBatches(1);
     setShown(12);
@@ -64,9 +67,7 @@ export function FeedScreen({ gameStatus, onLesson, onGame }: Props) {
     if (!session) return [];
     const { model, settings } = get();
     const theta = R.sampleTheta(model, session.feed.items, R.rng(session.seed));
-    const pool = session.feed.items.filter(
-      (i) => !session.hidden.has(i.id) && (topic ? i.topic === topic : settings.levels[i.topic] !== 'none'),
-    );
+    const pool = eligible(session.feed.items, session.hidden, settings.levels, topic);
     const opts = { quotas: !topic, levels: settings.levels };
     const list = [
       ...R.rank(pool.filter((i) => !session.seen.has(i.id)), theta, opts),
@@ -79,9 +80,13 @@ export function FeedScreen({ gameStatus, onLesson, onGame }: Props) {
   }, [session, topic]);
 
   const muted = useMemo(() => new Set(s.settings.muted.map((m) => m.id)), [s.settings.muted]);
-  const visible = useMemo(() => ranked.filter((i) => !muted.has(i.source)), [ranked, muted]);
+  // A row downvoted in this session outlives muting its source, so that Undo stays in reach.
+  const visible = useMemo(
+    () => ranked.filter((i) => !muted.has(i.source) || (!!s.hidden[i.id] && !session?.hidden.has(i.id))),
+    [ranked, muted, s.hidden, session],
+  );
   const entries: Entry[] = useMemo(
-    () => (session ? compose(visible, topic ? [] : session.teasers, topic ? [] : session.games, batches * SESSION_SIZE) : []),
+    () => (session ? compose(visible, topic ? [] : session.teasers, topic ? [] : session.games, batches * SESSION_SIZE, topic ? 0 : session.due) : []),
     [session, visible, topic, batches],
   );
   const total = entries.length;
@@ -203,13 +208,12 @@ export function FeedScreen({ gameStatus, onLesson, onGame }: Props) {
               const live = gameStatus.find((g) => g.id === e.game.id) ?? e.game;
               return <GameCard key={`g-${e.game.id}`} game={live} onOpen={onGame} />;
             }
+            if (e.kind === 'review') {
+              const due = dueWords(s.spanish).length;
+              return due ? <ReviewCard key="review" due={due} onOpen={onSpanish} /> : null;
+            }
             const { item } = e;
-            if (s.hidden[item.id])
-              return (
-                <p key={item.id} className="hidden-row">
-                  You’ll see fewer like this. <button className="text-btn" onClick={() => undoHide(item.id)}>Undo</button>
-                </p>
-              );
+            if (s.hidden[item.id]) return <DownvotedRow key={item.id} item={item} muted={muted.has(item.source)} />;
             let variant: Variant = item.kind === 'paper' ? 'paper' : item.image ? 'story' : 'compact';
             if (variant === 'story' && i - lastLead >= 9) {
               variant = 'lead';
@@ -244,7 +248,6 @@ export function FeedScreen({ gameStatus, onLesson, onGame }: Props) {
                   <button onClick={() => { toggleSave(sheet.item); setSheet(null); toast(s.saved[sheet.item.id] ? 'Removed from saved.' : 'Saved. Find it in You.'); }}>
                     {s.saved[sheet.item.id] ? 'Remove from saved' : 'Save'}
                   </button>
-                  <button onClick={() => { lessLike(sheet.item); setSheet(null); }}>Less like this</button>
                   <button onClick={() => { record(sheet.item, 'share'); void shareItem(sheet.item); setSheet(null); }}>Share</button>
                 </>
               )}

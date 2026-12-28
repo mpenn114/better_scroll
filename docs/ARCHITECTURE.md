@@ -29,7 +29,7 @@ CLIs (all run from the repo root):
 - `python courses/build_courses.py --out out/courses.json` (validates; nonzero exit on error)
 
 ## Topics
-`football cricket chess ai tech stats ml politics`
+`football cricket chess ai tech stats ml politics spanish`
 `ai`/`tech` are news and commentary; `stats`/`ml` are mostly preprints and blogs. `politics` is "Politics & current affairs": key headlines and analysis, about half UK politics, the rest UK and world news.
 
 ## Feed
@@ -37,11 +37,26 @@ See `Feed` and `FeedItem` in types.ts. `emb` is base64 of `embDim` signed int8 v
 unit-normalised vector scaled by 127. The projection is fixed and versioned by `embVersion`,
 so that learned weights stay meaningful between runs.
 
+`spanish` items carry `lang: 'es'`; the reader then offers tap-a-word (`assets/reader/words.js`, `app/src/spanish/`),
+with the dictionary in `app/public/dict/es/` and on-device sentence translation (ML Kit).
+The pipeline language-filters these items as Spanish, never merges them with English ones, and embeds them with
+the English model after subtracting the average Spanish-English offset of `pipeline/es_pairs.tsv`.
+
 ## Recommender (on device, `app/src/lib/recommender.ts`)
 Bayesian logistic regression. Features: intercept, embedding, topic one-hot, source one-hot, keyed by name so
 new sources enter at the prior. Gaussian posterior with full covariance, updated online by a Laplace step
 with weighted (fractional) likelihood, plus mild forgetting towards the prior. Ranking is Thompson sampling: draw
 theta once per refresh, score, combine with recency and buzz, then greedily diversify.
+
+## Spanish dictionary
+`app/public/dict/es/` (JS: `fetch('dict/es/<file>')`; Java: asset `public/dict/es/<file>`), built by
+`python -m pipeline.build_dict --raw DIR --date YYYY-MM-DD` (downloads listed in that file, not committed).
+Hand corrections are in `pipeline/dict_overrides.tsv`.
+- Key: the word as written, lower case, NFC, accents kept.
+- Shard file: first two letters of the key without diacritics (n for ñ), `_` as second character if there is
+  none or it is not a-z; `__.json` if the first is not a-z. E.g. `ha.json`, `a_.json`.
+- A shard is `{key: [[lemma, pos, gloss, form], ...]}`, at most 4 readings, best first; `form` is `""` for a headword.
+- `index.json`: `{version, source, licence, attribution, entries, shards}`. Licence CC BY-SA 4.0 (see licences.txt).
 
 ## Courses
 ```

@@ -5,7 +5,7 @@ import type { Topic } from './types';
 
 export const SECTIONS = ['feed', 'learn', 'play', 'bible', 'you'] as const;
 export type Section = (typeof SECTIONS)[number];
-export type Metric = 'seen' | 'opened' | 'liked' | 'saved';
+export type Metric = 'seen' | 'opened' | 'liked' | 'saved' | 'downvoted';
 export const IDLE_MS = 120_000;
 export const KEEP_DAYS = 400;
 const NEW_SESSION_MS = 5 * 60_000;
@@ -17,11 +17,12 @@ export interface Day {
   opened: Partial<Record<Topic, number>>;
   liked: Partial<Record<Topic, number>>;
   saved: Partial<Record<Topic, number>>;
+  downvoted?: Partial<Record<Topic, number>>; // absent from older data
   lessons: string[];
 }
 export type Usage = Record<string, Day>;
 
-export const emptyDay = (): Day => ({ secs: {}, sessions: 0, seen: {}, opened: {}, liked: {}, saved: {}, lessons: [] });
+export const emptyDay = (): Day => ({ secs: {}, sessions: 0, seen: {}, opened: {}, liked: {}, saved: {}, downvoted: {}, lessons: [] });
 const day = (u: Usage, key: string) => (u[key] ??= emptyDay());
 
 /** Add the interval [from, to) to a section, split at local midnight. Mutates `u`. */
@@ -100,14 +101,14 @@ export function summarise(u: Usage, readLog: ReadEntry[], range: number, now: nu
   const rows = keys.map((date) => ({ date, secs: u[date]?.secs ?? {}, total: total(u[date]) }));
   const sum = rows.reduce((s, r) => s + r.total, 0);
   const previous = dates(now, range, range).reduce((s, k) => s + total(u[k]), 0);
-  const byTopic: Record<Metric, Partial<Record<Topic, number>>> = { seen: {}, opened: {}, liked: {}, saved: {} };
+  const byTopic: Record<Metric, Partial<Record<Topic, number>>> = { seen: {}, opened: {}, liked: {}, saved: {}, downvoted: {} };
   const lessons = new Set<string>();
   let sessions = 0;
   for (const k of keys) {
     const d = u[k];
     if (!d) continue;
-    for (const m of ['seen', 'opened', 'liked', 'saved'] as const)
-      for (const [t, n] of Object.entries(d[m]) as [Topic, number][]) byTopic[m][t] = (byTopic[m][t] ?? 0) + n;
+    for (const m of ['seen', 'opened', 'liked', 'saved', 'downvoted'] as const)
+      for (const [t, n] of Object.entries(d[m] ?? {}) as [Topic, number][]) byTopic[m][t] = (byTopic[m][t] ?? 0) + n;
     d.lessons.forEach((l) => lessons.add(l));
     sessions += d.sessions;
   }
@@ -165,10 +166,12 @@ export function setSection(s: Section): void {
   tracker?.switch(s, Date.now());
 }
 
-export function count(metric: Metric, topic: Topic): void {
+/** `by` of -1 takes a count back, from the day of `at`. */
+export function count(metric: Metric, topic: Topic, by = 1, at = Date.now()): void {
   if (!tracker) return;
-  const d = day(tracker.usage, dateKey(new Date()));
-  d[metric][topic] = (d[metric][topic] ?? 0) + 1;
+  const d = day(tracker.usage, dateKey(new Date(at)));
+  const c = (d[metric] ??= {});
+  c[topic] = Math.max(0, (c[topic] ?? 0) + by);
 }
 
 export function countLesson(id: string): void {

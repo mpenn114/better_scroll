@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 
 import feedparser
 
-from .text import canonical_url, clean, is_english, item_id, iso, truncate
+from .text import canonical_url, clean, in_language, item_id, iso, truncate
 
 LIFETIME_DAYS = {"news": 4, "discussion": 4, "blog": 21, "paper": 21}
 
@@ -61,7 +61,7 @@ def make_item(src: dict, *, url: str, title: str, summary: str, published: str, 
         "source": src["slug"], "sourceName": src["name"], "topic": src["topic"], "kind": src["kind"],
         "publishedAt": published,
     }
-    item.update({k: v for k, v in extra.items() if v})
+    item.update({k: v for k, v in {**extra, "lang": src.get("lang")}.items() if v})
     return item
 
 
@@ -96,7 +96,8 @@ def parse_feed(content: bytes, src: dict, config: dict, now: datetime) -> tuple[
             raw = "" if "Article URL:" in raw else raw
         summary = truncate(clean(raw))
         hay = f"{title} {summary} {url}"
-        excluded = [p for p in (src.get("exclude"), config.get("global_exclude") if src["kind"] == "news" else None) if p]
+        shared = "global_exclude_es" if src.get("lang") == "es" else "global_exclude"
+        excluded = [p for p in (src.get("exclude"), config.get(shared) if src["kind"] == "news" else None) if p]
         tags = [t.get("term", "") for t in e.get("tags", [])] if src["kind"] == "news" else []
         if any(re.search(p, x, re.I) for p in excluded for x in (title, url)) \
                 or any(t in ("Letters", "Cartoons", "Crosswords", "Betting") for t in tags):
@@ -104,7 +105,7 @@ def parse_feed(content: bytes, src: dict, config: dict, now: datetime) -> tuple[
         terms = [t.get("term", "") for t in e.get("tags", [])]
         if src.get("tags") and terms and not any(re.search(src["tags"], t, re.I) for t in terms):
             continue
-        if not is_english(f"{title}. {summary}"):
+        if not in_language(f"{title}. {summary}", src.get("lang")):
             continue
         if src.get("include") and not re.search(src["include"], hay, re.I):
             continue

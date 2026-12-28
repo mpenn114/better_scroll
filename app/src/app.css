@@ -60,7 +60,7 @@ ul, ol { padding: 0; list-style: none; }
 .chips button[aria-pressed='true'] span { border-color: var(--ink); }
 .pull { display: grid; place-items: end center; overflow: hidden; font-size: var(--fs-1); color: var(--ink-2); }
 .notice { padding: 10px var(--gut); font-size: var(--fs-2); color: var(--ink-2); border-bottom: 1px solid var(--line); }
-.new-pill { display: block; margin: 8px auto; min-height: 44px; padding: 0 18px; border: 1px solid var(--accent); color: var(--accent); border-radius: 99px; font-size: var(--fs-2); font-weight: 600; }
+.new-pill { display: block; text-align: center; margin: 8px auto; min-height: 44px; padding: 0 18px; border: 1px solid var(--accent); color: var(--accent); border-radius: 99px; font-size: var(--fs-2); font-weight: 600; }
 
 /* cards: hairline rules, no boxes */
 .card { margin-inline: var(--gut); padding: 16px 0 2px; border-bottom: 1px solid var(--line); cursor: pointer; }
@@ -81,21 +81,21 @@ ul, ol { padding: 0; list-style: none; }
 .card-story .summary { -webkit-line-clamp: 2; }
 .card-compact h2 { font-size: var(--fs-4); line-height: 1.32; font-weight: 550; }
 .card-tight { padding-top: 12px; padding-bottom: 6px; }
-.card-tight .kicker { margin-bottom: 2px; }
-.tight-row { display: flex; align-items: center; gap: 4px; }
-.tight-row h2 { flex: 1; min-width: 0; }
-.tight-row .actions { flex: none; margin: 0 -12px 0 0; }
+.tight-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -10px 0 -6px; }
+.tight-head .kicker { min-width: 0; margin: 0; }
+.tight-head .actions { flex: none; margin: 0 -12px 0 0; }
 .card-tight .also { margin-top: 2px; }
 .card-paper h2 { font-size: var(--fs-4); line-height: 1.32; font-weight: 650; }
 .card-paper .authors { font: italic 400 var(--fs-3)/1.4 var(--serif); color: var(--ink-2); margin-top: 6px; }
 .abstract { font: 400 var(--fs-3)/1.55 var(--serif); margin-top: 8px; padding-left: 12px; border-left: 1px solid var(--ink-2); overflow-wrap: anywhere; }
 .abstract.clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
-.paper-links { display: flex; gap: 24px; margin-bottom: -10px; }
-.paper-links .text-btn { min-width: 32px; }
+.paper-links { display: flex; gap: 16px; margin-bottom: -10px; }
+.paper-links .text-btn { min-width: 44px; }
 .also { font-size: var(--fs-1); color: var(--ink-2); margin-top: 8px; }
 .actions { display: flex; align-items: center; margin: 2px -12px 0; }
-.like[aria-pressed='true'] { color: var(--bad); }
+.like[aria-pressed='true'] { color: var(--accent); }
 .save[aria-pressed='true'] { color: var(--accent); }
+.dislike[aria-pressed='true'] { color: var(--bad); }
 .like[aria-pressed='true'] svg, .save[aria-pressed='true'] svg { animation: pop .25s ease-out; }
 @keyframes pop { 50% { transform: scale(1.3); } }
 
@@ -108,7 +108,8 @@ ul, ol { padding: 0; list-style: none; }
 .invite .g-motif { width: 72px; height: 72px; flex: none; }
 .invite-text { flex: 1; display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-2); color: var(--ink-2); }
 .invite-text strong { font: 600 var(--fs-5)/1.2 var(--serif); color: var(--ink); }
-.hidden-row { margin-inline: var(--gut); border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; font-size: var(--fs-2); color: var(--ink-2); }
+.hidden-row { margin-inline: var(--gut); padding-top: 12px; border-bottom: 1px solid var(--line); font-size: var(--fs-2); color: var(--ink-2); }
+.hidden-row div { display: flex; flex-wrap: wrap; align-items: center; column-gap: 24px; }
 .sentinel { height: 40px; }
 .end { text-align: center; padding: 40px var(--gut) 56px; }
 .end-rule { display: block; width: 56px; margin: 0 auto 20px; border-top: 3px double var(--ink); }
@@ -176,7 +177,7 @@ ul, ol { padding: 0; list-style: none; }
 .toc small { display: block; margin-top: 4px; }
 .toc button > span:nth-child(2) { flex: 1; min-width: 0; }
 .tick { color: var(--good); align-self: center; line-height: 0; }
-.prose-page { padding: 24px var(--gut) 56px; font-size: var(--fs-4); line-height: 1.62; font-kerning: normal; hyphens: auto; }
+.prose-page { padding: 24px var(--gut) 56px; font-size: var(--fs-4); line-height: 1.62; font-kerning: normal; hyphens: manual; }
 .prose-page h1 { font-size: var(--fs-6); line-height: 1.18; margin: 8px 0; hyphens: manual; }
 .standfirst { font-style: italic; color: var(--ink-2); line-height: 1.45; margin-bottom: 16px; }
 .level { font: 400 var(--fs-2)/1.5 var(--sans); color: var(--ink-2); border-block: 1px solid var(--line); padding: 10px 0; margin-bottom: 16px; hyphens: manual; }
@@ -215,7 +216,7 @@ ul, ol { padding: 0; list-style: none; }
 .quiz li + li { margin-top: 8px; }
 .quiz li button { display: flex; gap: 6px; align-items: baseline; width: 100%; min-height: 48px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; line-height: 1.45; transition: border-color .15s; }
 .quiz li button > .md { min-width: 0; overflow-x: auto; overflow-y: hidden; }
-.letter { flex: none; width: 24px; font: 600 var(--fs-2) var(--sans); color: var(--ink-2); white-space: nowrap; }
+.letter { flex: none; width: 30px; font: 600 var(--fs-2) var(--sans); color: var(--ink-2); white-space: nowrap; }
 .quiz button.right { border: 2px solid var(--good); }
 .quiz button.wrong { border: 2px solid var(--bad); }
 .quiz button.right .letter::after { content: ' ✓'; color: var(--good); }
@@ -239,6 +240,7 @@ ul, ol { padding: 0; list-style: none; }
 .levels li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--line); }
 .levels li > span { display: inline-flex; align-items: center; min-width: 0; line-height: 1.25; }
 .levels .seg button { min-width: 52px; }
+@media (max-height: 760px) { .onboarding { padding-top: calc(16px + env(safe-area-inset-top)); } .levels li { padding: 1px 0; } .onboarding > .switch { min-height: 0; padding: 8px 0; } .onboarding > .btn { margin-top: 8px; } }
 .seg { flex: none; display: inline-flex; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
 .seg button { min-height: 44px; padding: 0 12px; text-align: center; font-size: var(--fs-2); color: var(--ink-2); }
 .seg button + button { border-left: 1px solid var(--line); }

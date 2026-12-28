@@ -1,6 +1,4 @@
 // The Bible tab. Needs a parent with a definite height; it scrolls internally.
-import '@fontsource-variable/source-serif-4';
-import '@fontsource-variable/source-serif-4/wght-italic.css';
 import './bible.css';
 import { Capacitor } from '@capacitor/core';
 import { Share } from '@capacitor/share';
@@ -10,8 +8,8 @@ import { getJSON, setJSON } from '../lib/storage';
 import { loadBook, loadIndex, reportFailure } from './data';
 import { Icon } from './icons';
 import {
-  DEFAULT_PLACE, chapterName, nivUrl, quote, reference, refKey, step, swipeDirection, topVerse, validPlace,
-  type Chapter, type Index, type Place, type ReadEntry, type Ref,
+  DEFAULT_PLACE, DEFAULT_PREFS, chapterName, migratePrefs, nivUrl, quote, reference, refKey, step, swipeDirection, topVerse, validPlace,
+  type Chapter, type Index, type ReadingPrefs, type Place, type ReadEntry, type Ref,
 } from './model';
 import { Marks, Picker, Search, Sheet, type Mark } from './Sheets';
 import { Text } from './Text';
@@ -23,7 +21,7 @@ interface Saved {
   bookmarks: Mark[];
   highlights: Mark[];
   read: Record<string, number>;
-  prefs: { size: number; numbers: boolean };
+  prefs: ReadingPrefs;
   log: ReadEntry[];
   time: ReadTime;
 }
@@ -50,12 +48,12 @@ export default function BibleScreen() {
       getJSON<Mark[]>('bible.bookmarks', []),
       getJSON<Mark[]>('bible.highlights', []),
       getJSON<Record<string, number>>('bible.read', {}),
-      getJSON<Saved['prefs']>('bible.prefs', { size: 19, numbers: true }),
+      getJSON<ReadingPrefs>('bible.prefs', DEFAULT_PREFS),
       getJSON<ReadEntry[]>('bible.readLog', []),
       getJSON<ReadTime>('bible.readTime', { day: '', chapters: {} }),
     ]).then(
       ([index, place, ribbon, bookmarks, highlights, read, prefs, log, time]) =>
-        setInit({ index, saved: { place: validPlace(index, place), ribbon, bookmarks, highlights, read, prefs, log, time } }),
+        setInit({ index, saved: { place: validPlace(index, place), ribbon, bookmarks, highlights, read, prefs: migratePrefs(prefs), log, time } }),
       () => { setFailed(true); reportFailure(); },
     );
   }, []);
@@ -226,7 +224,7 @@ function Reader({ index, saved }: { index: Index; saved: Saved }) {
   const resize = (d: 1 | -1) => {
     const i = SIZES.indexOf(prefs.size);
     measure();
-    setPrefs({ ...prefs, size: SIZES[Math.min(SIZES.length - 1, Math.max(0, (i < 0 ? 2 : i) + d))] });
+    setPrefs({ ...prefs, size: SIZES[Math.min(SIZES.length - 1, Math.max(0, (i < 0 ? 1 : i) + d))] });
   };
   useLayoutEffect(() => {
     if (ready.current) scrollToVerse(place.current.v);

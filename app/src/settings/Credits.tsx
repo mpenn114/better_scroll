@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { openInApp } from '../lib/open';
 
 function Out({ url, children }: { url: string; children: ReactNode }) {
@@ -7,6 +7,8 @@ function Out({ url, children }: { url: string; children: ReactNode }) {
 
 export function Credits() {
   const [licences, setLicences] = useState<string | null>(null);
+  const [dict, setDict] = useState<{ attribution?: string; licence?: string } | null>(null);
+  useEffect(() => void fetch('./dict/es/index.json').then((r) => r.json()).then(setDict).catch(() => {}), []);
   const show = () => {
     if (licences !== null) return setLicences(null);
     void fetch('./licences.txt').then((r) => r.text()).then(setLicences).catch(() => setLicences('The licence file could not be read.'));
@@ -36,13 +38,20 @@ export function Credits() {
         “World English Bible” is a trademark.
       </p>
 
+      <h3 className="sect">Español</h3>
+      {dict?.attribution && <p>Dictionary: {dict.attribution}{dict.licence && ` (${dict.licence})`}.</p>}
+      <p>
+        Sentences are translated on this phone by Google Translate (Google ML Kit). What you read is not sent anywhere; ML Kit
+        does send Google diagnostic figures such as the device model and how long a translation took.
+      </p>
+
       <h3 className="sect">News and papers</h3>
       <p>Thank you to arXiv for use of its open access interoperability.</p>
       <p>Headlines, summaries and pictures belong to their publishers.</p>
 
       <h3 className="sect">Type and software</h3>
       <p>
-        Source Serif 4 and Inter (SIL Open Font License 1.1). KaTeX, marked, React and Capacitor (MIT). chess.js (BSD 2-Clause).
+        Literata and Inter (SIL Open Font License 1.1). KaTeX, marked, React and Capacitor (MIT). chess.js (BSD 2-Clause).
       </p>
       <button className="btn" aria-expanded={licences !== null} onClick={show}>{licences !== null ? 'Hide licence texts' : 'Show licence texts'}</button>
       {licences !== null && <pre>{licences}</pre>}

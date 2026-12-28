@@ -5,11 +5,11 @@ import numpy as np
 import pytest
 
 from pipeline import __main__ as cli
-from pipeline.dedupe import buzz, cluster
+from pipeline.dedupe import buzz, cluster, title_tokens
 from pipeline.embed import DIM, PCA_PATH, pack, project, unpack
 from pipeline.merge import MAX_ITEMS, load_previous, retain, select
 from pipeline.parse import parse_crossref, parse_feed
-from pipeline.text import canonical_url, clean, is_english, item_id, iso, truncate
+from pipeline.text import canonical_url, clean, is_english, is_spanish, item_id, iso, truncate
 
 NOW = datetime(2026, 12, 28, 12, tzinfo=timezone.utc)
 CONFIG = cli.load_config()
@@ -110,6 +110,8 @@ def test_select_caps_and_floors():
     topics = [i["topic"] for i in out]
     assert len(out) <= MAX_ITEMS
     assert topics.count("politics") <= 38
+    assert topics.count("spanish") == 28
+    assert max(sum(i["source"] == s for i in out) for s in SOURCES if SOURCES[s]["topic"] == "spanish") <= 8
     uk = sum(SOURCES[i["source"]].get("group") == "ukpol" for i in out)
     assert 17 <= uk <= 21
     assert all(topics.count(t) >= 15 for t in set(s["topic"] for s in SOURCES.values()))
@@ -157,7 +159,8 @@ def test_sources_config():
     assert len(SOURCES) == len(CONFIG["sources"])
     for s in CONFIG["sources"]:
         assert s["kind"] in ("news", "paper", "blog", "discussion")
-        assert s["topic"] in ("football", "cricket", "chess", "ai", "tech", "stats", "ml", "politics")
+        assert s["topic"] in ("football", "cricket", "chess", "ai", "tech", "stats", "ml", "politics", "spanish")
+        assert (s.get("lang") == "es") == (s["topic"] == "spanish")
 
 
 @pytest.mark.parametrize("status,code", [("ok", 0), ("FAIL", 1)])
@@ -217,3 +220,35 @@ def test_personal_blog_tags():
     rss = "<rss version='2.0'><channel>" + entry("off to India", "Travel") + entry("of dice", "Statistics") + "</channel></rss>"
     _, out = parse_feed(rss.encode(), SOURCES["xian"], CONFIG, NOW)
     assert [i["title"] for i in out] == ["of dice"]
+
+
+def test_spanish_language_filter():
+    assert is_spanish("Cómo el cine se ha convertido en un campo de batalla ideológico para los gobiernos")
+    assert not is_spanish("What we know and don't know about the origins of autism")
+    assert not is_spanish("Com el cinema s'ha convertit en un camp de batalla")
+
+
+def test_spanish_source_parsing():
+    def entry(title, link):
+        return (f"<item><title>{title}</title><link>{link}</link>"
+                "<pubDate>Mon, 28 Dec 2026 10:00:00 GMT</pubDate></item>")
+    rss = "<rss version='2.0'><channel>" + "".join([
+        entry("La historia de la ciencia en España", "https://x.org/a"),
+        entry("The history of science in the north", "https://x.org/b"),
+        entry("El ataque de la flota, en directo", "https://x.org/c"),
+        entry("La guerra de los drones en el mar", "https://x.org/live/d"),
+        entry("El asesino de la calle del mar", "https://x.org/e"),
+    ]) + "</channel></rss>"
+    _, out = parse_feed(rss.encode(), SOURCES["bbc-mundo"], CONFIG, NOW)
+    assert [(i["title"], i["topic"], i["lang"]) for i in out] == [("La historia de la ciencia en España", "spanish", "es")]
+    assert retain(out, SOURCES, NOW) == out
+
+
+def test_spanish_never_merges_with_english():
+    a = item("bbc-tech", "Claude Gemini DeepMind AlphaFold")
+    b = item("xataka", "Claude Gemini DeepMind AlphaFold", hours=2, lang="es")
+    assert len(cluster([a, b], {})) == 2
+
+
+def test_spanish_titles_keep_accents():
+    assert title_tokens("Análisis de la sequía en España", "es") == {"análisis", "sequía", "españa"}

@@ -1,10 +1,10 @@
 import { memo, useState, type MouseEvent, type ReactNode } from 'react';
-import { BookmarkIcon, ChevronIcon, CheckIcon, HeartIcon, LessIcon, MoreIcon, ShareIcon } from '../components/icons';
+import { BookmarkIcon, ChevronIcon, CheckIcon, MoreIcon, ShareIcon, ThumbDownIcon, ThumbUpIcon } from '../components/icons';
 import { Motif } from '../games/art';
 import { ago, TOPIC_NAMES, topicColour } from '../lib/format';
 import { Markdown, MathText } from '../lib/Markdown';
 import { openInApp } from '../lib/open';
-import { arxivId, lessLike, openItem, record, toggleLike, toggleSave } from '../lib/store';
+import { arxivId, downvote, openItem, mute, record, toggleLike, toggleSave, undoDownvote } from '../lib/store';
 import type { FeedItem, GameId, Topic } from '../lib/types';
 import type { GameStatus, Teaser } from './compose';
 import { shareItem } from './share';
@@ -27,9 +27,9 @@ function Picture({ src, className }: { src: string; className: string }) {
   );
 }
 
-interface Props { item: FeedItem; variant: Variant; liked: boolean; saved: boolean; onMore?: (item: FeedItem) => void }
+interface Props { item: FeedItem; variant: Variant; liked: boolean; saved: boolean; down?: boolean; onMore?: (item: FeedItem) => void }
 
-export const ItemCard = memo(function ItemCard({ item, variant, liked, saved, onMore }: Props) {
+export const ItemCard = memo(function ItemCard({ item, variant, liked, saved, down, onMore }: Props) {
   const [expanded, setExpanded] = useState(false);
   const paper = variant === 'paper';
   const open = (e: MouseEvent) => {
@@ -38,33 +38,44 @@ export const ItemCard = memo(function ItemCard({ item, variant, liked, saved, on
   const authors = item.authors ?? [];
   const title = (
     <h2>
-      <button className="title-btn" onClick={() => void openItem(item)}>{paper ? <MathText text={item.title} /> : item.title}</button>
+      <button className="title-btn" lang={item.lang} onClick={() => void openItem(item)}>{paper ? <MathText text={item.title} /> : item.title}</button>
     </h2>
   );
   const like = (
-    <button className="icon-btn like" aria-pressed={liked} aria-label="Like" onClick={() => toggleLike(item)}><HeartIcon filled={liked} /></button>
+    <button className="icon-btn like" aria-pressed={liked} aria-label="Like" onClick={() => toggleLike(item)}><ThumbUpIcon filled={liked} /></button>
   );
-  // Text-only feed items: like and overflow sit beside the headline; the rest is in the overflow sheet.
+  // In the feed a downvote replaces the card with DownvotedRow; in Saved the button stays, pressed.
+  const dislike = (
+    <button className="icon-btn dislike" aria-pressed={!!down} aria-label="Downvote" onClick={() => (down ? undoDownvote(item) : downvote(item))}>
+      <ThumbDownIcon filled={down} />
+    </button>
+  );
+  // Text-only feed items: the votes and overflow share the kicker's line, so the headline keeps the
+  // full width; the rest is in the overflow sheet.
   const tight = variant === 'compact' && !!onMore;
+  const kicker = (
+    <Kicker topic={item.topic}>
+      {item.sourceName} · <time dateTime={item.publishedAt}>{ago(item.publishedAt)}</time>
+      {paper && item.url.includes('arxiv.org') && ' · Preprint'}
+    </Kicker>
+  );
   return (
     <article className={`card card-${variant}${tight ? ' card-tight' : ''}`} data-id={item.id} onClick={open}>
       {variant === 'lead' && item.image && <Picture className="lead-img" src={item.image} />}
-      <Kicker topic={item.topic}>
-        {item.sourceName} · <time dateTime={item.publishedAt}>{ago(item.publishedAt)}</time>
-        {paper && item.url.includes('arxiv.org') && ' · Preprint'}
-      </Kicker>
+      {tight ? (
+        <div className="tight-head">
+          {kicker}
+          <div className="actions">
+            {like}
+            {dislike}
+            <button className="icon-btn" aria-label="More options" onClick={() => onMore(item)}><MoreIcon /></button>
+          </div>
+        </div>
+      ) : kicker}
       {variant === 'story' && item.image ? (
         <div className="story-row">
           <div>{title}</div>
           <Picture className="thumb" src={item.image} />
-        </div>
-      ) : tight ? (
-        <div className="tight-row">
-          {title}
-          <div className="actions">
-            {like}
-            <button className="icon-btn" aria-label="More options" onClick={() => onMore(item)}><MoreIcon /></button>
-          </div>
         </div>
       ) : title}
       {paper && authors.length > 0 && (
@@ -87,7 +98,7 @@ export const ItemCard = memo(function ItemCard({ item, variant, liked, saved, on
           </div>
         </>
       )}
-      {!paper && variant !== 'compact' && item.summary && <p className="summary">{item.summary}</p>}
+      {!paper && variant !== 'compact' && item.summary && <p className="summary" lang={item.lang}>{item.summary}</p>}
       {item.alsoIn?.length ? (
         <p className="also">
           Also in{' '}
@@ -98,8 +109,8 @@ export const ItemCard = memo(function ItemCard({ item, variant, liked, saved, on
       ) : null}
       {!tight && <div className="actions">
         {like}
+        {dislike}
         <button className="icon-btn save" aria-pressed={saved} aria-label="Save" onClick={() => toggleSave(item)}><BookmarkIcon filled={saved} /></button>
-        {onMore && <button className="icon-btn" aria-label="Less like this" onClick={() => lessLike(item)}><LessIcon /></button>}
         <span className="spacer" />
         <button className="icon-btn" aria-label="Share" onClick={() => { record(item, 'share'); void shareItem(item); }}><ShareIcon /></button>
         {onMore && <button className="icon-btn" aria-label="More options" onClick={() => onMore(item)}><MoreIcon /></button>}
@@ -107,6 +118,21 @@ export const ItemCard = memo(function ItemCard({ item, variant, liked, saved, on
     </article>
   );
 });
+
+/** What is left of a card once downvoted. */
+export function DownvotedRow({ item, muted }: { item: FeedItem; muted: boolean }) {
+  return (
+    <div className="hidden-row" data-id={item.id}>
+      <p role="status">Downvoted. You’ll see fewer like this.</p>
+      <div>
+        <button className="text-btn" onClick={() => undoDownvote(item)}>Undo</button>
+        {muted ? <span>{item.sourceName} muted. Unmute in You.</span> : (
+          <button className="text-btn" onClick={() => mute(item.source, item.sourceName)}>Mute {item.sourceName}</button>
+        )}
+      </div>
+    </div>
+  );
+}
 
 export function CourseCard({ teaser, onOpen }: { teaser: Teaser; onOpen: () => void }) {
   return (
@@ -127,6 +153,21 @@ const BLURB: Record<GameId, string> = {
   chess: 'Find the best line.',
   posterior: 'How well calibrated are you today?',
 };
+
+export function ReviewCard({ due, onOpen }: { due: number; onOpen: () => void }) {
+  return (
+    <aside className="card invite">
+      <button onClick={onOpen}>
+        <span className="invite-text">
+          <span className="eyebrow">Español</span>
+          <strong>{due} word{due === 1 ? '' : 's'} to review</strong>
+          <span>A minute or two, from what you have read.</span>
+        </span>
+        <ChevronIcon />
+      </button>
+    </aside>
+  );
+}
 
 export function GameCard({ game, onOpen }: { game: GameStatus; onOpen: (id: GameId) => void }) {
   return (

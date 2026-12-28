@@ -6,16 +6,19 @@ import { Markdown } from '../lib/Markdown';
 import { openInApp } from '../lib/open';
 import { get, set, setProgress, useStore } from '../lib/store';
 import { countLesson } from '../lib/usage';
+import { SpanishScreen } from '../spanish/SpanishScreen';
+import { dueWords } from '../spanish/words';
 import type { Course, Lesson, LessonBlock } from '../lib/types';
 
-export interface LearnRoute { courseId?: string; lessonId?: string }
+export interface LearnRoute { courseId?: string; lessonId?: string; spanish?: boolean }
 
 export function LearnScreen({ active, route, onRoute }: { active: boolean; route: LearnRoute; onRoute: (r: LearnRoute) => void }) {
-  const { courses, progress, lastLesson } = useStore();
+  const { courses, progress, lastLesson, spanish } = useStore();
   const list = [...(courses?.courses ?? [])].sort((a, b) => a.order - b.order);
   const course = list.find((c) => c.id === route.courseId);
   const lesson = course?.lessons.find((l) => l.id === route.lessonId);
-  useBack(active && !!course, () => onRoute(lesson ? { courseId: course!.id } : {}));
+  useBack(active && (!!course || !!route.spanish), () => onRoute(lesson ? { courseId: course!.id } : {}));
+  const due = dueWords(spanish).length;
 
   const done = (c: Course) => c.lessons.filter((l) => progress[`${c.id}/${l.id}`]?.done).length;
   const [lastCourseId, lastLessonId] = lastLesson.split('/');
@@ -25,6 +28,11 @@ export function LearnScreen({ active, route, onRoute }: { active: boolean; route
     <>
       <div className="screen-scroll book">
         <header className="masthead"><div><h1>Learn</h1><p>Short courses, theory first</p></div></header>
+        <button className="resume" onClick={() => onRoute({ spanish: true })}>
+          <span><span className="eyebrow">Keep it up</span><strong>Español</strong></span>
+          <span className="note">{due ? `${due} word${due === 1 ? '' : 's'} due` : 'Articles and words'}</span>
+          <ChevronIcon />
+        </button>
         {resume && !progress[lastLesson]?.done && (
           <button className="resume" onClick={() => onRoute({ courseId: lastCourseId, lessonId: lastLessonId })}>
             <span><span className="eyebrow">Continue reading</span><strong>{resume.title}</strong></span>
@@ -41,7 +49,7 @@ export function LearnScreen({ active, route, onRoute }: { active: boolean; route
                 <span className="course-text">
                   <strong>{c.title}</strong>
                   <em>{c.subtitle}</em>
-                  <span className="meter" aria-hidden="true"><i style={{ width: `${(100 * done(c)) / Math.max(1, c.lessons.length)}%` }} /></span>
+                  {done(c) > 0 && <span className="meter" aria-hidden="true"><i style={{ width: `${(100 * done(c)) / Math.max(1, c.lessons.length)}%` }} /></span>}
                   <small>{done(c)} of {c.lessons.length} lessons</small>
                 </span>
               </button>
@@ -49,6 +57,7 @@ export function LearnScreen({ active, route, onRoute }: { active: boolean; route
           ))}
         </ol>
       </div>
+      {route.spanish && <SpanishScreen active={active} onBack={() => onRoute({})} />}
       {course && (
         <Page label="Courses" onBack={() => onRoute({})}>
           <div className="book prose-page">

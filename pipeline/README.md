@@ -11,7 +11,7 @@ Add a line to `sources.yaml`:
 
     - {slug: my-blog, name: My Blog, url: 'https://example.org/feed', topic: stats, kind: blog, max_items: 5, weight: 1.0}
 
-`topic` is one of the app's topics; `kind` is `news`, `paper`, `blog` or `discussion` (news and discussion are
+`topic` is one of the app's topics (`spanish` sources also need `lang: es`); `kind` is `news`, `paper`, `blog` or `discussion` (news and discussion are
 kept 4 days, blogs and papers 21). Optional: `include` / `exclude` regexes, `ai_reroute: true`, and
 `type: arxiv` (the url is an API search query) or `type: crossref`. Run the pipeline and check the source's
 row in the summary table. Slugs are features in the on-device model, so do not rename them.

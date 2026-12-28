@@ -4,6 +4,7 @@ import android.annotation.SuppressLint;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.res.ColorStateList;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.net.Uri;
@@ -15,6 +16,7 @@ import android.os.PowerManager;
 import android.os.SystemClock;
 import android.text.TextUtils;
 import android.util.TypedValue;
+import android.view.GestureDetector;
 import android.view.Gravity;
 import android.view.Menu;
 import android.view.MotionEvent;
@@ -56,12 +58,18 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.Set;
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
  * In-app reader: a plain WebView (never the Capacitor bridge one, and with no JavaScript interface)
- * or a PDF view, plus measurement of how much of the opened article was read.
+ * or a PDF view, plus measurement of how much of the opened article was read. For Spanish articles,
+ * tapping a word opens a panel with its meaning (reader/words.js and WordPanel).
  */
 public class ReaderActivity extends AppCompatActivity {
 
@@ -71,6 +79,11 @@ public class ReaderActivity extends AppCompatActivity {
     static final String EXTRA_DARK = "dark";
     static final String EXTRA_MEASURE = "measure";
     static final String EXTRA_OPENED_AT = "openedAt";
+    static final String EXTRA_CAN_DOWNVOTE = "canDownvote";
+    static final String EXTRA_SPANISH = "spanish";
+    static final String EXTRA_SAVED_WORDS = "savedWordIds";
+
+    private static final long[] PICK_DELAYS_MS = {60, 200, 500};
 
     private static final long IDLE_AFTER_MS = 60_000;
 
@@ -89,6 +102,13 @@ public class ReaderActivity extends AppCompatActivity {
     private int words = 0;
     private Integer pages;
     private String status = "ok";
+    private boolean downvoted;
+
+    private WordPanel panel;
+    private String wordScript;
+    private String link = "";
+    private final Set<String> savedIds = new HashSet<>();
+    private JSONObject wordChanges = new JSONObject(); // id -> the word as last saved or removed
 
     private long lastTouch;
     private long lastTick;
@@ -120,6 +140,8 @@ public class ReaderActivity extends AppCompatActivity {
             finish();
             return;
         }
+        ArrayList<String> known = getIntent().getStringArrayListExtra(EXTRA_SAVED_WORDS);
+        if (known != null) savedIds.addAll(known);
         restore(state);
         tracker = new ArticleTracker(url, getIntent().getStringExtra(EXTRA_FALLBACK_URL));
         lastTouch = SystemClock.elapsedRealtime();
@@ -134,6 +156,7 @@ public class ReaderActivity extends AppCompatActivity {
         accent = Color.parseColor(dark ? "#7cc4ae" : "#1f5c4d");
 
         setContentView(buildLayout());
+        if (getIntent().getBooleanExtra(EXTRA_SPANISH, false)) enableWords();
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
@@ -154,6 +177,18 @@ public class ReaderActivity extends AppCompatActivity {
         maxDepth = state.getDouble("maxDepth");
         activeSeconds = state.getDouble("activeSeconds");
         words = state.getInt("words");
+        String changes = state.getString("wordChanges");
+        if (changes == null) return;
+        try {
+            wordChanges = new JSONObject(changes);
+            for (Iterator<String> ids = wordChanges.keys(); ids.hasNext(); ) {
+                String id = ids.next();
+                if (wordChanges.getJSONObject(id).optBoolean("removed")) savedIds.remove(id);
+                else savedIds.add(id);
+            }
+        } catch (JSONException ignored) {
+            // our own string; nothing to recover
+        }
     }
 
     @Override
@@ -162,6 +197,7 @@ public class ReaderActivity extends AppCompatActivity {
         state.putDouble("maxDepth", maxDepth);
         state.putDouble("activeSeconds", activeSeconds);
         state.putInt("words", words);
+        state.putString("wordChanges", wordChanges.toString());
     }
 
     private int dp(int value) {
@@ -275,6 +311,7 @@ public class ReaderActivity extends AppCompatActivity {
             @Override
             public void onProgressChanged(WebView v, int value) {
                 showProgress(value);
+                if (value > 50) injectWords();
             }
 
             @Override
@@ -312,6 +349,11 @@ public class ReaderActivity extends AppCompatActivity {
             }
 
             @Override
+            public void onPageStarted(WebView v, String target, Bitmap icon) {
+                if (panel != null) panel.hide();
+            }
+
+            @Override
             public void doUpdateVisitedHistory(WebView v, String target, boolean reload) {
                 showAddress(target);
                 if (SystemClock.elapsedRealtime() - lastTouch > 1500) tracker.settled(target);
@@ -321,6 +363,7 @@ public class ReaderActivity extends AppCompatActivity {
             public void onPageFinished(WebView v, String target) {
                 tracker.settled(target);
                 showAddress(target);
+                injectWords();
             }
 
             @Override
@@ -353,7 +396,114 @@ public class ReaderActivity extends AppCompatActivity {
         });
     }
 
+    // ---- tap a word ---------------------------------------------------------------------------
+
+    @SuppressLint("ClickableViewAccessibility")
+    private void enableWords() {
+        wordScript = readAsset("reader/words.js");
+        panel = new WordPanel(this, content, dark, new WordPanel.Listener() {
+            @Override
+            public boolean isSaved(String id) {
+                return savedIds.contains(id);
+            }
+
+            @Override
+            public void save(String id, String word, SpanishDictionary.Entry entry, String sentence, boolean on) {
+                saveWord(id, word, entry, sentence, on);
+            }
+
+            @Override
+            public void openLink(String target) {
+                follow(target);
+            }
+        });
+        panel.onHidden = () -> {
+            if (web != null) web.evaluateJavascript("window.__bsWords&&window.__bsWords.clear()", null);
+        };
+        GestureDetector taps = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
+            @Override
+            public boolean onSingleTapUp(MotionEvent e) {
+                takePick(0);
+                return false;
+            }
+        });
+        // Only watches: the WebView handles every touch as before.
+        web.setOnTouchListener((v, event) -> {
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN) injectWords();
+            taps.onTouchEvent(event);
+            return false;
+        });
+    }
+
+    private void injectWords() {
+        if (wordScript != null && web != null) web.evaluateJavascript(wordScript, null);
+    }
+
+    /** The page sees the tap after we do, so ask it a moment later, and again if it was slow. */
+    private void takePick(int attempt) {
+        handler.postDelayed(() -> {
+            if (web == null) return;
+            web.evaluateJavascript("window.__bsWords?window.__bsWords.take():null", json -> {
+                if (web == null) return;
+                if (json != null && !"null".equals(json)) picked(json);
+                else if (attempt + 1 < PICK_DELAYS_MS.length) takePick(attempt + 1);
+            });
+        }, PICK_DELAYS_MS[attempt]);
+    }
+
+    /** Everything here came from the page: plain text only, length-limited, links http(s) only. */
+    private void picked(String json) {
+        try {
+            JSONObject pick = new JSONObject(json);
+            String word = limit(pick.optString("word"), 60);
+            if (pick.optBoolean("close") || SpanishWords.normalise(word).isEmpty()) {
+                panel.hide();
+                return;
+            }
+            String target = Urls.toHttps(limit(pick.optString("link"), 2000));
+            panel.show(word, limit(pick.optString("sentence"), 500), target == null ? "" : target);
+            content.post(() -> {
+                if (web == null || !panel.isShowing() || content.getHeight() == 0) return;
+                double share = Math.min(0.8, panel.height() / (double) content.getHeight());
+                web.evaluateJavascript("window.__bsWords&&window.__bsWords.reveal(" + share + ")", null);
+            });
+        } catch (JSONException ignored) {
+            // the page interfered with the script
+        }
+    }
+
+    private static String limit(String s, int max) {
+        return s.length() > max ? s.substring(0, max) : s;
+    }
+
+    private void follow(String target) {
+        String from = web.getUrl() == null ? url : web.getUrl();
+        tracker.navigation(from, target, true, false);
+        if (Urls.looksLikePdf(target)) showPdf(target, tracker.isArticle(target));
+        else web.loadUrl(target);
+    }
+
+    private void saveWord(String id, String word, SpanishDictionary.Entry entry, String sentence, boolean on) {
+        if (on) savedIds.add(id);
+        else savedIds.remove(id);
+        try {
+            JSONObject w = new JSONObject().put("id", id).put("word", word);
+            if (on) {
+                w.put("lemma", entry.lemma).put("pos", entry.pos).put("gloss", entry.gloss).put("form", entry.form)
+                    .put("sentence", sentence).put("title", title == null ? "" : title).put("url", currentUrl())
+                    .put("at", System.currentTimeMillis());
+            } else {
+                w.put("removed", true);
+            }
+            wordChanges.put(id, w);
+        } catch (JSONException e) {
+            throw new IllegalStateException(e);
+        }
+        persist(); // at once, so that it survives the process being killed
+    }
+
     private void showPdf(String target, boolean isArticle) {
+        if (panel != null) panel.hide();
         closePdf();
         pdfIsArticle = isArticle;
         showAddress(target);
@@ -418,7 +568,9 @@ public class ReaderActivity extends AppCompatActivity {
     }
 
     private void back() {
-        if (pdf != null && !pdfIsRoot && web.getUrl() != null) {
+        if (panel != null && panel.isShowing()) {
+            panel.hide();
+        } else if (pdf != null && !pdfIsRoot && web.getUrl() != null) {
             closePdf();
             showProgress(100);
             showAddress(web.getUrl());
@@ -459,7 +611,14 @@ public class ReaderActivity extends AppCompatActivity {
     private void menu(View anchor) {
         PopupMenu popup = new PopupMenu(this, anchor);
         popup.getMenu().add(Menu.NONE, 1, Menu.NONE, "Open in browser");
+        // Feed articles only. The choice travels back in the result, so it survives process death.
+        if (getIntent().getBooleanExtra(EXTRA_CAN_DOWNVOTE, false)) popup.getMenu().add(Menu.NONE, 2, Menu.NONE, "Downvote");
         popup.setOnMenuItemClickListener(item -> {
+            if (item.getItemId() == 2) {
+                downvoted = true;
+                finish();
+                return true;
+            }
             String target = Urls.toHttps(currentUrl());
             if (target == null) return true;
             try {
@@ -524,6 +683,12 @@ public class ReaderActivity extends AppCompatActivity {
         result.put("openedAt", openedAt);
         result.put("status", status);
         if (pages != null) result.put("pages", (int) pages);
+        if (downvoted) result.put("downvote", true);
+        if (wordChanges.length() > 0) {
+            JSONArray changed = new JSONArray();
+            for (Iterator<String> ids = wordChanges.keys(); ids.hasNext(); ) changed.put(wordChanges.opt(ids.next()));
+            result.put("savedWords", changed);
+        }
         ResultStore.save(this, openedAt, result);
     }
 
@@ -559,6 +724,7 @@ public class ReaderActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         if (web != null) {
+            if (panel != null) panel.close();
             closePdf();
             content.removeView(web);
             web.destroy();

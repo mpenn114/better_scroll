@@ -10,9 +10,11 @@ export interface Result {
   openedAt: number; // epoch ms
   status: 'ok' | 'failed' | 'external';
   pages?: number; // PDFs only
+  downvote?: boolean; // closed with the menu's Downvote
+  savedWords?: unknown[]; // Spanish words saved or removed in the reader; see spanish/words.ts
 }
 interface ArticleReaderPlugin {
-  open(o: { url: string; title: string; theme: 'light' | 'dark'; measure: boolean; fallbackUrl?: string }): Promise<Result>;
+  open(o: { url: string; title: string; theme: 'light' | 'dark'; measure: boolean; fallbackUrl?: string; downvote?: boolean; spanish?: boolean; savedWordIds?: string[] }): Promise<Result>;
   takePending(): Promise<{ results: Result[] }>;
 }
 const ArticleReader = registerPlugin<ArticleReaderPlugin>('ArticleReader');
@@ -27,10 +29,13 @@ export let readerOpen = false;
 /**
  * Resolves with the reader's Result (null outside it). activeSeconds is reported whether or not
  * `measure` is set; callers decide what to record. `fallbackUrl` is loaded by the reader if the
- * first address fails.
+ * first address fails; `downvote` puts Downvote in its menu (feed items only); `spanish` turns on
+ * tap-to-translate, with `savedWordIds` for the stars.
  */
 export async function openInApp(
-  url: string, title: string, { measure = false, fallbackUrl }: { measure?: boolean; fallbackUrl?: string } = {},
+  url: string, title: string,
+  { measure = false, fallbackUrl, downvote, spanish, savedWordIds }:
+    { measure?: boolean; fallbackUrl?: string; downvote?: boolean; spanish?: boolean; savedWordIds?: string[] } = {},
 ): Promise<Result | null> {
   const safe = safeUrl(url);
   if (!safe) return null;
@@ -41,7 +46,7 @@ export async function openInApp(
   const theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
   readerOpen = true;
   try {
-    return await ArticleReader.open({ url: safe, title, theme, measure, fallbackUrl: safeUrl(fallbackUrl) ?? undefined });
+    return await ArticleReader.open({ url: safe, title, theme, measure, downvote, spanish, savedWordIds, fallbackUrl: safeUrl(fallbackUrl) ?? undefined });
   } catch {
     await Browser.open({ url: safe }).catch(() => {});
     return null;

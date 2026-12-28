@@ -9,6 +9,10 @@ x-soft: &soft 'royal|\bking charles\b|prince(ss)? |duchess|\bduke of|meghan|cele
 # Excluded from every news source: low-value formats.
 global_exclude: '\b(live blog|as it happened|podcast|quiz|newsletter sign|in pictures|cartoons?|crosswords?|episode \d+|letters \||brief letters|scorecard|betting|free bets?|best odds|how to (get|buy) tickets|ticket (info|details|sales?|guide)|how to watch|on tv and radio)\b|\bletters$|\|\s*letters?\b|/picture/|/cartoon|/crosswords?/|^watch:|/watch/|/live/|\s[–-]\s(live|podcast)!?$'
 
+# Spanish (topic `spanish`, lang es): reading practice. Same idea as global_exclude, and no crime stubs.
+global_exclude_es: '/live/|/watch/|/videos?/|/av-|en (vivo|directo)|minuto a minuto|[uú]ltima hora|p[oó]dcast|hor[oó]scopo|en (fotos|im[aá]genes)|las noticias del (lunes|martes|mi[eé]rcoles|jueves|viernes)'
+x-soft-es: &soft_es 'asesin|homicid|apu[ñn]al|violaci[oó]n|abuso sexual|agresi[oó]n sexual|al menos \w+ (muertos|heridos)|atropell|tiroteo|famos[oa]s?\b|reality|pr[ií]ncipe|princesa|\boferta|descuento|rebajas|chollo|precio (m[ií]nimo|hist[oó]rico)'
+
 # arXiv and Crossref papers are ranked by keyword relevance: each pattern counts once if it occurs in the
 # abstract and twice its weight if it occurs in the title. A paper needs min_score; the top max_items are kept.
 relevance:
@@ -121,3 +125,13 @@ sources:
   - {slug: dw-world, name: DW World, url: 'https://rss.dw.com/rdf/rss-en-world', topic: politics, kind: news, max_items: 5, weight: 0.9, ai_reroute: true, topic_filter: news, exclude: *soft}
   - {slug: npr-world, name: NPR World, url: 'https://feeds.npr.org/1004/rss.xml', topic: politics, kind: news, max_items: 5, weight: 0.8, ai_reroute: true, topic_filter: news, exclude: *soft}
   - {slug: aljazeera, name: Al Jazeera, url: 'https://www.aljazeera.com/xml/rss/all.xml', topic: politics, kind: news, max_items: 5, weight: 0.8, ai_reroute: true, topic_filter: news, exclude: *soft}
+  # Spanish. All openly readable, no paywall.
+  - {slug: conversation-es, name: The Conversation (Español), url: 'https://theconversation.com/es/articles.atom', topic: spanish, lang: es, kind: blog, max_items: 8, weight: 1.2, exclude: *soft_es}
+  - {slug: sinc-reportajes, name: SINC Reportajes, url: 'https://www.agenciasinc.es/feed/Reportajes', topic: spanish, lang: es, kind: blog, max_items: 3, weight: 1.1, exclude: *soft_es}
+  - {slug: sinc-noticias, name: SINC, url: 'https://www.agenciasinc.es/feed/Noticias', topic: spanish, lang: es, kind: blog, max_items: 6, weight: 1.1, exclude: *soft_es}
+  - {slug: bbc-mundo, name: BBC News Mundo, url: 'https://feeds.bbci.co.uk/mundo/rss.xml', topic: spanish, lang: es, kind: news, max_items: 6, weight: 1.1, exclude: *soft_es}
+  - {slug: dw-es, name: DW Español, url: 'https://rss.dw.com/rdf/rss-sp-all', topic: spanish, lang: es, kind: news, max_items: 2, weight: 0.8, exclude: *soft_es}
+  - {slug: dw-es-ciencia, name: DW Ciencia, url: 'https://rss.dw.com/rdf/rss-sp-cyt', topic: spanish, lang: es, kind: blog, max_items: 3, weight: 1.0, exclude: *soft_es}
+  - {slug: dw-es-cultura, name: DW Cultura, url: 'https://rss.dw.com/rdf/rss-sp-cul', topic: spanish, lang: es, kind: blog, max_items: 3, weight: 0.9, exclude: *soft_es}
+  - {slug: xataka, name: Xataka, url: 'https://www.xataka.com/feedburner.xml', topic: spanish, lang: es, kind: news, max_items: 5, weight: 0.8, exclude: *soft_es}
+  - {slug: microsiervos, name: Microsiervos, url: 'https://www.microsiervos.com/index.xml', topic: spanish, lang: es, kind: blog, max_items: 4, weight: 0.8, exclude: *soft_es}

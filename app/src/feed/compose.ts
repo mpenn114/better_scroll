@@ -1,13 +1,15 @@
 // Lays out a session: ranked items with a course teaser or game invitation every few cards.
 import { INTERLEAVE_EVERY } from '../config';
-import type { Courses, FeedItem, GameId } from '../lib/types';
+import type { Levels } from '../lib/recommender';
+import type { Courses, FeedItem, GameId, Topic } from '../lib/types';
 
 export interface Teaser { key: string; courseId: string; courseTitle: string; lessonId: string; lessonTitle: string; title: string; body: string }
 export interface GameStatus { id: GameId; name: string; done: boolean }
 export type Entry =
   | { kind: 'item'; item: FeedItem }
   | { kind: 'course'; teaser: Teaser }
-  | { kind: 'game'; game: GameStatus };
+  | { kind: 'game'; game: GameStatus }
+  | { kind: 'review'; due: number }; // Spanish words waiting
 
 /** Cards from the next unread lesson of each course, one course after another. */
 export function teasers(courses: Courses | null, done: (key: string) => boolean): Teaser[] {
@@ -26,14 +28,20 @@ export function teasers(courses: Courses | null, done: (key: string) => boolean)
   return out;
 }
 
+/** What may be ranked: never a downvoted id (which also covers repeats of it), then the topic filter. */
+export function eligible(items: FeedItem[], hidden: Set<string>, levels: Levels, topic: Topic | null): FeedItem[] {
+  return items.filter((i) => !hidden.has(i.id) && (topic ? i.topic === topic : levels[i.topic] !== 'none'));
+}
+
 /** At most `limit` cards in total, interstitials included. */
-export function compose(items: FeedItem[], cards: Teaser[], games: GameStatus[], limit: number): Entry[] {
+export function compose(items: FeedItem[], cards: Teaser[], games: GameStatus[], limit: number, due = 0): Entry[] {
   const extras: Entry[] = [];
   const open = games.filter((g) => !g.done);
   for (let i = 0; i < cards.length || i < open.length; i++) {
     if (cards[i]) extras.push({ kind: 'course', teaser: cards[i] });
     if (open[i]) extras.push({ kind: 'game', game: open[i] });
   }
+  if (due) extras.unshift({ kind: 'review', due });
   const out: Entry[] = [];
   let i = 0;
   while (out.length < limit && i < items.length) {

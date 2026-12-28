@@ -22,6 +22,12 @@
  *   P' m' = lambda P m + (1 - lambda) P0 m0
  * It is applied on load, by elapsed days.
  *
+ * DOWNVOTE (event 'less'). An explicit "fewer like this", so it is weighted far above the
+ * implicit signals. With y = 0 and a low base rate the pull is bounded by about w p, so a
+ * small weight would be lost in the Thompson noise. A downvote can be undone (undoDownvote):
+ * the Gaussian update added precision h x x' and natural mean k x, with k = a + h x't at the
+ * mode, so subtracting exactly those terms removes it even after later updates.
+ *
  * EVENTS. Each (item, event type) is counted at most once. Un-liking or un-saving is not
  * un-learned. An 'impression' (seen, not touched) is a weak negative, skipped if the item
  * already has any other event; a later positive on the same item still counts. Opening an
@@ -35,25 +41,33 @@
 import { TOPIC_LONG } from './format';
 import type { FeedItem, Topic } from './types';
 
-export const TOPICS: Topic[] = ['football', 'cricket', 'chess', 'ai', 'tech', 'stats', 'ml', 'politics'];
+export const TOPICS: Topic[] = ['football', 'cricket', 'chess', 'ai', 'tech', 'stats', 'ml', 'politics', 'spanish'];
 export type Level = 'none' | 'some' | 'lots';
 export type Levels = Record<Topic, Level>;
 export const DEFAULT_LEVELS: Levels = {
-  football: 'some', cricket: 'some', chess: 'some', ai: 'lots', tech: 'some', stats: 'lots', ml: 'some', politics: 'some',
+  football: 'some', cricket: 'some', chess: 'some', ai: 'lots', tech: 'some', stats: 'lots', ml: 'some', politics: 'some', spanish: 'some',
 };
+/** Levels stored before a topic existed get its default. */
+export const fillLevels = (levels?: Partial<Levels>): Levels => ({ ...DEFAULT_LEVELS, ...levels });
 
 export const PRIOR_VAR = { b: 0.5, e: 1.5, t: 0.5, s: 0.3 } as const;
 export const INTERCEPT_MEAN = -2.2; // logit of roughly a 10% base rate of engaging
 export const LEVEL_MEAN: Record<Level, number> = { none: -2, some: 0, lots: 1 };
 export const HALF_LIFE_DAYS = 120;
 export const RECENCY_HALF_LIFE: Record<Topic, number> = {
-  football: 1, cricket: 1.5, politics: 1, chess: 3, ai: 2, tech: 2, stats: 7, ml: 7,
+  football: 1, cricket: 1.5, politics: 1, chess: 3, ai: 2, tech: 2, stats: 7, ml: 7, spanish: 3,
 };
 const BUZZ = 0.8;
 const MMR = 1.2;
 export const POLITICS_CAP = 0.18; // politics and current affairs
 // Soft floor on its share, so that 'some' means roughly 6 to 8 stories in a 60-card session.
 const POLITICS_FLOOR: Record<Level, number> = { none: 0, some: 0.12, lots: 0.17 };
+// Topics held to a band of the session whatever the learned scores say. Spanish is practice rather
+// than news: 3 or 4 cards in 60 at 'some', up to 9 at 'lots'.
+const BANDS: Partial<Record<Topic, { floor: Record<Level, number>; cap: (level: Level) => number }>> = {
+  politics: { floor: POLITICS_FLOOR, cap: () => POLITICS_CAP },
+  spanish: { floor: { none: 0, some: 0.06, lots: 0.12 }, cap: (l) => (l === 'lots' ? 0.15 : 0.07) },
+};
 
 export const EVENTS = {
   like: { y: 1, w: 1.5 },
@@ -63,7 +77,7 @@ export const EVENTS = {
   bounce: { y: 0, w: 0.3 }, // left within seconds, near the top
   expand: { y: 1, w: 0.4 },
   share: { y: 1, w: 2 },
-  less: { y: 0, w: 2 },
+  less: { y: 0, w: 4 }, // downvote
   impression: { y: 0, w: 0.15 },
 } as const;
 export type EventType = keyof typeof EVENTS;
@@ -76,8 +90,10 @@ export interface Model {
   embVersion: string;
   nObs: number;
   lastDecay: number; // ms epoch
-  logged: Record<string, { t: number; e: EventType[] }>;
+  logged: Record<string, { t: number; e: EventType[]; d?: Downvote }>;
 }
+/** What a downvote added to the model, kept so that it can be taken out again. */
+export interface Downvote { h: number; k: number; emb: string }
 
 export type Features = [string, number][];
 
@@ -230,7 +246,58 @@ export function observe(m: Model, item: FeedItem, event: EventType, now = Date.n
   if (prev.includes(event) || (event === 'impression' && prev.length > 0) || (event === 'bounce' && prev.includes('read'))) return m;
   const { y, w } = EVENTS[event];
   const next = update(m, features(item), y, w);
-  return { ...next, logged: { ...m.logged, [item.id]: { t: now, e: [...prev, event] } } };
+  return { ...next, logged: { ...m.logged, [item.id]: { ...m.logged[item.id], t: now, e: [...prev, event] } } };
+}
+
+/** observe(.., 'less'), also noting what it added. Returns the same object if already downvoted. */
+export function downvote(m: Model, item: FeedItem, now = Date.now()): Model {
+  const next = observe(m, item, 'less', now);
+  if (next === m) return m;
+  const index = new Map(next.keys.map((k, i) => [k, i]));
+  const z = features(item).reduce((s, [k, v]) => s + v * next.mean[index.get(k)!], 0);
+  const { w } = EVENTS.less;
+  const p = sigmoid(z);
+  const h = w * p * (1 - p);
+  const d = { h, k: -w * p + h * z, emb: next.embVersion };
+  return { ...next, logged: { ...next.logged, [item.id]: { ...next.logged[item.id], d } } };
+}
+
+/**
+ * Remove a downvote's terms (see DOWNVOTE above). By Sherman-Morrison, with s = x'Sx and
+ * mu = x'm: S' = S + h (Sx)(Sx)' / (1 - h s), m' = m + Sx (h mu - k) / (1 - h s).
+ * Approximations: later events keep the curvature they were fitted with, and after a change
+ * of embedding version only the topic, source and intercept parts can be removed.
+ */
+export function undoDownvote(model: Model, item: FeedItem): Model {
+  const entry = model.logged[item.id];
+  if (!entry?.e.includes('less')) return model;
+  const { d, ...rest } = entry;
+  const logged = { ...model.logged };
+  const e = entry.e.filter((x) => x !== 'less');
+  if (e.length) logged[item.id] = { ...rest, e };
+  else delete logged[item.id];
+  if (!d) return { ...model, logged }; // recorded by an older version: nothing to subtract
+  const x = features(item).filter(([k]) => d.emb === model.embVersion || block(k) !== 'e');
+  const m = ensureKeys(model, x.map(([k]) => k));
+  const n = m.keys.length;
+  const index = new Map(m.keys.map((k, i) => [k, i]));
+  const Sx = new Float64Array(n);
+  let mu = 0;
+  for (const [k, v] of x) {
+    const c = index.get(k)!;
+    mu += v * m.mean[c];
+    for (let i = 0; i < n; i++) Sx[i] += m.cov[c * n + i] * v;
+  }
+  const s = x.reduce((t, [k, v]) => t + v * Sx[index.get(k)!], 0);
+  const rem = 1 - d.h * s;
+  if (!(rem > 1e-9)) return { ...model, logged };
+  const mean = m.mean.slice();
+  const cov = m.cov.slice();
+  for (let i = 0; i < n; i++) {
+    mean[i] += (Sx[i] * (d.h * mu - d.k)) / rem;
+    for (let j = i; j < n; j++) cov[j * n + i] = cov[i * n + j] = cov[i * n + j] + (d.h / rem) * Sx[i] * Sx[j];
+  }
+  return { ...m, mean, cov, logged, nObs: m.nObs - 1 };
 }
 
 /** Lower-triangular L with L L' = A; returns null if A is not positive definite. */
@@ -300,7 +367,12 @@ export function forget(m: Model, now = Date.now()): Model {
   const mean = new Float64Array(n);
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) mean[i] += cov[i * n + j] * eta[j];
   // The double-counting log only needs to cover items that can still be in the feed.
-  const logged = Object.fromEntries(Object.entries(m.logged).filter(([, v]) => now - v.t < 90 * 86_400_000));
+  // A downvote's stored terms are discounted like the rest of the data.
+  const logged = Object.fromEntries(
+    Object.entries(m.logged)
+      .filter(([, v]) => now - v.t < 90 * 86_400_000)
+      .map(([id, v]) => [id, v.d ? { ...v, d: { ...v.d, h: lambda * v.d.h, k: lambda * v.d.k } } : v]),
+  );
   return { ...m, mean, cov, logged, lastDecay: now };
 }
 
@@ -378,10 +450,11 @@ export function rank(items: FeedItem[], theta: Theta, opts: RankOptions = {}): F
       if (quotas) {
         const t = c.item.topic;
         const next = (count[t] ?? 0) + 1;
-        if (t === 'politics' && next > Math.max(1, Math.floor(POLITICS_CAP * k))) continue;
-        const target = t === 'politics' ? POLITICS_CAP : Math.min(1, (1.5 * weight[levels[t]]) / total);
+        const band = BANDS[t];
+        if (band && next > Math.max(1, Math.floor(band.cap(levels[t]) * k))) continue;
+        const target = band ? band.cap(levels[t]) : Math.min(1, (1.5 * weight[levels[t]]) / total);
         score -= 4 * Math.max(0, next / Math.max(k, 5) - target);
-        if (t === 'politics' && next <= Math.round(POLITICS_FLOOR[levels.politics] * k)) score += 6;
+        if (band && next <= Math.round(band.floor[levels[t]] * k)) score += 6;
       }
       if (score > bestScore) {
         best = c;
@@ -394,13 +467,15 @@ export function rank(items: FeedItem[], theta: Theta, opts: RankOptions = {}): F
     count[best.item.topic] = (count[best.item.topic] ?? 0) + 1;
     if (best.e) for (const c of pool) if (!c.used && c.e) c.sim = Math.max(c.sim, dot(best.e, c.e));
   }
-  // The tail keeps the cap: politics is only let in as the list grows.
+  // The tail keeps the caps: those topics are only let in as the list grows.
   for (const c of pool) {
     if (c.used) continue;
-    if (quotas && c.item.topic === 'politics') {
-      const next = (count.politics ?? 0) + 1;
-      if (next > Math.floor(POLITICS_CAP * (out.length + 1))) continue;
-      count.politics = next;
+    const t = c.item.topic;
+    const band = BANDS[t];
+    if (quotas && band) {
+      const next = (count[t] ?? 0) + 1;
+      if (next > Math.floor(band.cap(levels[t]) * (out.length + 1))) continue;
+      count[t] = next;
     }
     out.push(c.item);
   }
@@ -467,7 +542,7 @@ export function deserialise(s: unknown): Model | null {
     if (![...mean, ...tri].every(Number.isFinite) || !rest.levels || !rest.logged) return null;
     const cov = new Float64Array(n * n);
     for (let i = 0, k = 0; i < n; i++) for (let j = i; j < n; j++) cov[i * n + j] = cov[j * n + i] = tri[k++];
-    return { ...rest, mean, cov };
+    return { ...rest, levels: fillLevels(rest.levels), mean, cov };
   } catch {
     return null;
   }

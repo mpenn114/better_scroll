@@ -2,4 +2,5 @@
 <resources>
     <color name="splash_bg">#151412</color>
     <color name="splash_mark">#7cc4ae</color>
+    <color name="splash_line">#e9a23b</color>
 </resources>

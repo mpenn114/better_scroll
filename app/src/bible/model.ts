@@ -181,3 +181,11 @@ export function topVerse(starts: { v: number; y: number }[], near: number): numb
   }
   return above;
 }
+
+export interface ReadingPrefs { size: number; numbers: boolean; v?: number }
+export const DEFAULT_PREFS: ReadingPrefs = { size: 17, numbers: true, v: 2 };
+
+/** 19px was the old default, mostly saved without being chosen: move it once. */
+export function migratePrefs(p: ReadingPrefs): ReadingPrefs {
+  return p.v ? p : { ...p, size: p.size === 19 ? DEFAULT_PREFS.size : p.size, v: DEFAULT_PREFS.v };
+}

@@ -9,6 +9,9 @@ import numpy as np
 MODEL = "BAAI/bge-small-en-v1.5"
 DIM = 48
 PCA_PATH = Path(__file__).with_name("pca.npz")
+# The model and projection are English. Spanish text lands in roughly the right place once the average
+# Spanish-minus-English difference of translated headlines (es_pairs.tsv) is taken off.
+ES_PAIRS_PATH = Path(__file__).with_name("es_pairs.tsv")
 
 
 def emb_version(path: Path = PCA_PATH) -> str:
@@ -80,12 +83,26 @@ def unpack(s: str) -> np.ndarray:
     return v / max(float(np.linalg.norm(v)), 1e-12)
 
 
+def unit_rows(v: np.ndarray) -> np.ndarray:
+    return v / np.maximum(np.linalg.norm(v, axis=1, keepdims=True), 1e-12)
+
+
+def spanish_offset() -> np.ndarray:
+    pairs = [line.split("\t") for line in ES_PAIRS_PATH.read_text(encoding="utf-8").splitlines() if line]
+    english, spanish = (unit_rows(raw_embed([p[i] for p in pairs])) for i in (0, 1))
+    return (spanish - english).mean(axis=0)
+
+
 def add_embeddings(items: list[dict]) -> int:
     """Embed every item lacking `emb`; returns how many were computed."""
     todo = [it for it in items if not it.get("emb")]
     if todo:
+        raw = raw_embed([embed_text(it) for it in todo])
+        spanish = [i for i, it in enumerate(todo) if it.get("lang") == "es"]
+        if spanish:
+            raw[spanish] = unit_rows(unit_rows(raw[spanish]) - spanish_offset())
         with np.load(PCA_PATH) as z:
-            vecs = project(raw_embed([embed_text(it) for it in todo]), z["mean"], z["matrix"])
+            vecs = project(raw, z["mean"], z["matrix"])
         for it, v in zip(todo, vecs):
             it["emb"] = pack(v)
     return len(todo)

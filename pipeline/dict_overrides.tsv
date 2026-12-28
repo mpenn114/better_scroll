@@ -1,0 +1,395 @@
+# Hand-written entries. 'key<tab>lemma<tab>pos<tab>gloss[<tab>form]' (one per reading, best first) replaces a
+# word's readings; '@lemma<tab>pos<tab>gloss' sets the gloss of every form of a word. Rebuild after editing.
+de	de	prep	of; from; about
+a	a	prep	to; at; by (also marks a personal object)
+que	que	conj	that; than; because
+que	que	pron	that; which; who
+qué	qué	pron	what; which
+qué	qué	adv	how (¡qué bonito!)
+en	en	prep	in; on; at
+y	y	conj	and
+e	e	conj	and (before i-, hi-)
+o	o	conj	or
+u	u	conj	or (before o-, ho-)
+ni	ni	conj	nor; not even; neither … nor
+la	el	article	the	feminine
+la	la	pron	her; it; you (formal)
+el	el	article	the
+los	el	article	the	masculine plural
+los	lo	pron	them; you	plural
+las	el	article	the	feminine plural
+las	la	pron	them; you	feminine plural
+un	uno	article	a; an	masculine
+una	uno	article	a; an; one	feminine
+unos	uno	article	some; about (approximately)	masculine plural
+unas	uno	article	some; about (approximately)	feminine plural
+uno	uno	num	one
+uno	uno	pron	one; someone; you (impersonal)
+lo	lo	article	the (neuter: lo bueno = the good thing)
+lo	lo	pron	him; it
+al	al	contr	to the; at the (a + el)
+del	del	contr	of the; from the (de + el)
+se	se	pron	oneself, himself, themselves; each other; marks passive/impersonal ("se dice" = it is said)
+no	no	adv	no; not
+por	por	prep	by; for; through; because of; per
+para	para	prep	for; in order to; to; by (deadline)
+para	parar	verb	to stop	present, 3rd sg
+con	con	prep	with
+sin	sin	prep	without
+sobre	sobre	prep	about; on; over; above
+sobre	sobre	noun m	envelope; sachet
+como	como	conj	like; as; since
+como	como	adv	about, approximately
+como	comer	verb	to eat	present, 1st sg
+cómo	cómo	adv	how
+su	su	det	his; her; its; their; your (formal)
+sus	su	det	his; her; its; their; your (formal)	plural
+mi	mi	det	my
+mis	mi	det	my	plural
+tu	tu	det	your (informal)
+tus	tu	det	your (informal)	plural
+nuestro	nuestro	det	our
+nuestra	nuestro	det	our	feminine
+nuestros	nuestro	det	our	plural
+nuestras	nuestro	det	our	feminine plural
+suyo	suyo	pron	his; hers; theirs; yours
+le	le	pron	(to) him, her, you, it
+les	le	pron	(to) them; (to) you	plural
+me	me	pron	me; (to) me; myself
+te	te	pron	you; (to) you; yourself
+nos	nos	pron	us; (to) us; ourselves
+os	os	pron	you; yourselves (Spain, plural informal)
+yo	yo	pron	I
+tú	tú	pron	you (informal)
+él	él	pron	he; him; it
+ella	ella	pron	she; her; it
+ellos	él	pron	they; them	plural
+ellas	él	pron	they; them	feminine plural
+usted	usted	pron	you (formal)
+ustedes	usted	pron	you	plural
+nosotros	nosotros	pron	we; us
+nosotras	nosotros	pron	we; us	feminine
+mí	mí	pron	me (after a preposition)
+ti	ti	pron	you (after a preposition)
+sí	sí	adv	yes; indeed
+sí	sí	pron	himself, herself, itself (after a preposition)
+si	si	conj	if; whether
+ya	ya	adv	already; now; anymore (ya no)
+ya	ya	conj	ya que = since, because
+más	más	adv	more; most
+menos	menos	adv	less; fewer; least; except
+muy	muy	adv	very
+pero	pero	conj	but
+sino	sino	conj	but rather; except (no X sino Y = not X but Y)
+aunque	aunque	conj	although; even if
+porque	porque	conj	because
+pues	pues	conj	well; then; since
+cuando	cuando	conj	when
+cuándo	cuándo	adv	when (question)
+donde	donde	adv	where
+dónde	dónde	adv	where (question)
+quien	quien	pron	who; whoever
+quién	quién	pron	who (question)
+quienes	quien	pron	who	plural
+cual	cual	pron	which; who (el cual, lo cual)
+cuál	cuál	pron	which; what
+cuales	cual	pron	which; who	plural
+cuyo	cuyo	det	whose
+cuya	cuyo	det	whose	feminine
+cuyos	cuyo	det	whose	plural
+cuyas	cuyo	det	whose	feminine plural
+este	este	det	this
+este	este	noun m	east
+esta	este	det	this	feminine
+esta	estar	verb	to be	present, 3rd sg (accent omitted)
+estos	este	det	these	plural
+estas	este	det	these	feminine plural
+esto	esto	pron	this
+ese	ese	det	that
+esa	ese	det	that	feminine
+esos	ese	det	those	plural
+esas	ese	det	those	feminine plural
+eso	eso	pron	that (por eso = that is why)
+aquel	aquel	det	that (over there; long ago)
+aquella	aquel	det	that	feminine
+aquellos	aquel	det	those	plural
+aquellas	aquel	det	those	feminine plural
+todo	todo	det	all; every; whole
+todo	todo	pron	everything
+toda	todo	det	all; every; whole	feminine
+todos	todo	det	all; every
+todos	todo	pron	everyone	plural
+todas	todo	det	all; every	feminine plural
+otro	otro	det	other; another
+otra	otro	det	other; another	feminine
+otros	otro	det	other; others	plural
+otras	otro	det	other; others	feminine plural
+mucho	mucho	det	much; a lot of
+mucho	mucho	adv	a lot; much
+mucha	mucho	det	much; a lot of	feminine
+muchos	mucho	det	many	plural
+muchas	mucho	det	many	feminine plural
+poco	poco	adv	not much; little
+poco	poco	det	little; few
+pocos	poco	det	few	plural
+pocas	poco	det	few	feminine plural
+algo	algo	pron	something; anything
+algo	algo	adv	somewhat
+alguien	alguien	pron	someone; anyone
+alguno	alguno	det	some; any
+algún	alguno	det	some; any	short form
+alguna	alguno	det	some; any	feminine
+algunos	alguno	det	some	plural
+algunas	alguno	det	some	feminine plural
+ninguno	ninguno	det	no; none; not any
+ningún	ninguno	det	no; not any	short form
+ninguna	ninguno	det	no; not any	feminine
+nada	nada	pron	nothing; anything
+nada	nada	adv	not at all
+nadie	nadie	pron	nobody; anyone
+cada	cada	det	each; every
+mismo	mismo	adj	same; very; -self
+misma	mismo	adj	same; very; -self	feminine
+mismos	mismo	adj	same; -selves	plural
+mismas	mismo	adj	same; -selves	feminine plural
+tanto	tanto	adv	so much (tanto … como = both … and)
+tanto	tanto	det	so much; so many
+tanto	tanto	noun m	point; certain amount
+tan	tan	adv	so; such; as (tan … como = as … as)
+tal	tal	det	such (tal vez = maybe; tal como = just as)
+entre	entre	prep	between; among
+hasta	hasta	prep	until; up to
+hasta	hasta	adv	even
+desde	desde	prep	from; since
+hacia	hacia	prep	towards; around (time)
+ante	ante	prep	before; in the face of
+bajo	bajo	prep	under
+bajo	bajo	adj	low; short
+contra	contra	prep	against
+según	según	prep	according to; depending on
+tras	tras	prep	after; behind
+durante	durante	prep	during; for
+mediante	mediante	prep	by means of; through
+también	también	adv	also; too
+tampoco	tampoco	adv	neither; not either
+además	además	adv	also; moreover (además de = besides)
+así	así	adv	like this; so; thus
+ahora	ahora	adv	now
+antes	antes	adv	before (antes de); earlier
+después	después	adv	after (después de); later
+luego	luego	adv	then; later
+entonces	entonces	adv	then; so
+mientras	mientras	conj	while; whereas
+sólo	solo	adv	only; just
+solo	solo	adv	only; just
+solo	solo	adj	alone; single
+aún	aún	adv	still; yet
+aun	aun	adv	even
+siempre	siempre	adv	always
+nunca	nunca	adv	never
+aquí	aquí	adv	here
+ahí	ahí	adv	there
+allí	allí	adv	there
+bien	bien	adv	well; fine
+bien	bien	noun m	good
+mal	mal	adv	badly
+mal	mal	noun m	evil; harm; illness
+casi	casi	adv	almost
+apenas	apenas	adv	barely; only
+incluso	incluso	adv	even
+quizá	quizá	adv	perhaps
+quizás	quizás	adv	perhaps
+embargo	embargo	noun m	embargo (sin embargo = however, nevertheless)
+través	través	noun m	a través de = through; across
+vez	vez	noun f	time; occasion (una vez = once; en vez de = instead of)
+veces	vez	noun f	times (a veces = sometimes)	plural
+parte	parte	noun f	part (por otra parte = on the other hand)
+parte	partir	verb	to leave; to split	present, 3rd sg
+fue	ser	verb	to be	preterite, 3rd sg
+fue	ir	verb	to go	preterite, 3rd sg
+fueron	ser	verb	to be	preterite, 3rd pl
+fueron	ir	verb	to go	preterite, 3rd pl
+fui	ser	verb	to be	preterite, 1st sg
+fui	ir	verb	to go	preterite, 1st sg
+fuera	fuera	adv	outside; out (fuera de = outside, beyond)
+fuera	ser	verb	to be	imperfect subjunctive, 1st/3rd sg
+fuera	ir	verb	to go	imperfect subjunctive, 1st/3rd sg
+fueran	ser	verb	to be	imperfect subjunctive, 3rd pl
+fueran	ir	verb	to go	imperfect subjunctive, 3rd pl
+sea	ser	verb	to be	present subjunctive, 1st/3rd sg
+hay	haber	verb	there is; there are	present (impersonal)
+había	haber	verb	there was/were; had (+ participle)	imperfect, 1st/3rd sg
+habrá	haber	verb	there will be; will have	future, 3rd sg
+ha	haber	verb	has (+ participle: ha dicho = has said)	present, 3rd sg
+han	haber	verb	have (+ participle: han dicho = have said)	present, 3rd pl
+he	haber	verb	have (+ participle)	present, 1st sg
+hemos	haber	verb	we have (+ participle)	present, 1st pl
+haya	haber	verb	there is; has/have (+ participle)	present subjunctive, 1st/3rd sg
+hace	hacer	verb	to do; to make	present, 3rd sg
+hace	hace	prep	ago (hace dos años = two years ago)
+va	ir	verb	to go (va a + inf. = is going to)	present, 3rd sg
+van	ir	verb	to go (van a + inf. = are going to)	present, 3rd pl
+sobretodo	sobretodo	noun m	overcoat
+dos	dos	num	two
+mil	mil	num	thousand
+millón	millón	noun m	million
+millones	millón	noun m	million	plural
+euros	euro	noun m	euro	plural
+ee	ee	noun m	as in EE. UU. = United States
+uu	uu	noun m	as in EE. UU. = United States
+@ser	verb	to be
+@estar	verb	to be (state, place)
+@ir	verb	to go
+@haber	verb	to have (auxiliary); there is/are
+@tener	verb	to have (tener que = to have to)
+@hacer	verb	to do; to make
+@decir	verb	to say; to tell
+@poder	verb	can; to be able to
+@ver	verb	to see; to watch
+@dar	verb	to give
+@saber	verb	to know (facts, how to)
+@conocer	verb	to know (people, places); to meet
+@querer	verb	to want; to love
+@llegar	verb	to arrive; to reach; to manage to
+@pasar	verb	to happen; to pass; to spend (time)
+@deber	verb	must; should; to owe
+@poner	verb	to put; to set
+@parecer	verb	to seem; to look like
+@quedar	verb	to remain; to be left; to arrange to meet
+@creer	verb	to believe; to think
+@llevar	verb	to carry; to take; to wear; to have spent
+@dejar	verb	to leave; to let; to stop (dejar de)
+@seguir	verb	to follow; to continue, keep
+@encontrar	verb	to find; to meet
+@llamar	verb	to call
+@venir	verb	to come
+@pensar	verb	to think
+@salir	verb	to go out; to leave; to turn out
+@volver	verb	to return; to do again (volver a)
+@tomar	verb	to take; to drink
+@tratar	verb	to treat; to try (tratar de)
+@contar	verb	to tell; to count
+@esperar	verb	to wait; to hope; to expect
+@buscar	verb	to look for; to seek
+@existir	verb	to exist
+@entrar	verb	to enter
+@trabajar	verb	to work
+@escribir	verb	to write
+@perder	verb	to lose; to miss
+@producir	verb	to produce; to cause
+@ocurrir	verb	to happen
+@entender	verb	to understand
+@pedir	verb	to ask for; to order
+@recibir	verb	to receive
+@recordar	verb	to remember; to remind
+@terminar	verb	to finish; to end
+@permitir	verb	to allow
+@aparecer	verb	to appear
+@conseguir	verb	to get; to achieve; to manage to
+@comenzar	verb	to begin
+@empezar	verb	to begin
+@servir	verb	to serve; to be useful
+@sacar	verb	to take out; to get
+@necesitar	verb	to need
+@mantener	verb	to keep; to maintain
+@resultar	verb	to turn out; to prove to be
+@leer	verb	to read
+@caer	verb	to fall
+@cambiar	verb	to change
+@presentar	verb	to present; to introduce
+@crear	verb	to create
+@abrir	verb	to open
+@considerar	verb	to consider
+@oír	verb	to hear
+@acabar	verb	to finish; acabar de = to have just
+@convertir	verb	to turn (into); convertirse = to become
+@ganar	verb	to win; to earn
+@formar	verb	to form
+@traer	verb	to bring
+@partir	verb	to split; to leave (a partir de = from)
+@morir	verb	to die
+@aceptar	verb	to accept
+@realizar	verb	to carry out; to make
+@suponer	verb	to suppose; to mean, involve
+@comprender	verb	to understand; to comprise
+@lograr	verb	to achieve; to manage to
+@explicar	verb	to explain
+@preguntar	verb	to ask
+@tocar	verb	to touch; to play (music); to be one's turn
+@reconocer	verb	to recognise; to admit
+@estudiar	verb	to study
+@alcanzar	verb	to reach; to achieve
+@nacer	verb	to be born
+@dirigir	verb	to direct; to lead; to address
+@correr	verb	to run
+@utilizar	verb	to use
+@usar	verb	to use
+@pagar	verb	to pay
+@ayudar	verb	to help
+@gustar	verb	to please (me gusta = I like)
+@jugar	verb	to play
+@escuchar	verb	to listen (to)
+@cumplir	verb	to fulfil; to turn (years)
+@ofrecer	verb	to offer
+@descubrir	verb	to discover
+@levantar	verb	to raise; to lift
+@intentar	verb	to try
+@señalar	verb	to point out
+@asegurar	verb	to assure; to claim; to ensure
+@advertir	verb	to warn; to notice
+@añadir	verb	to add
+@publicar	verb	to publish
+@lanzar	verb	to launch; to throw
+@atacar	verb	to attack
+@tiempo	noun m	time; weather
+@año	noun m	year
+@país	noun m	country
+@gobierno	noun m	government
+@forma	noun f	way; form; shape
+@caso	noun m	case (en caso de = in case of)
+@momento	noun m	moment
+@mundo	noun m	world
+@punto	noun m	point; dot; full stop
+@lugar	noun m	place (tener lugar = take place)
+@grande	adj	big; large; great
+@nuevo	adj	new
+@primero	adj	first
+@último	adj	last; latest
+@mayor	adj	bigger; older; greater; main
+@mejor	adj	better; best
+@peor	adj	worse; worst
+@banco	noun m	bank; bench
+@red	noun f	network; net; the web
+@pueblo	noun m	town, village; people (nation)
+@derecho	noun m	right; law
+@medio	noun m	means; middle; medium (medios = media)
+@cuenta	noun f	account; bill (darse cuenta = to realise)
+@cuanto	det	as much as (en cuanto a = as for)
+@acuerdo	noun m	agreement (de acuerdo con = according to)
+@actual	adj	current; present-day
+@actualmente	adv	currently
+@éxito	noun m	success
+@realmente	adv	really
+@sentido	noun m	sense; meaning; direction
+@manera	noun f	way; manner
+@ejemplo	noun m	example
+@apoyo	noun m	support
+@investigación	noun f	research; investigation
+@desarrollo	noun m	development
+estado	estado	noun m	state; condition; status
+estado	estar	verb	to be	past participle
+estados	estado	noun m	states (Estados Unidos = United States)	plural
+datos	dato	noun m	data; facts, pieces of information	plural
+dato	dato	noun m	piece of information, fact; (pl) data
+picada	picado	adj	minced; chopped	feminine
+picada	picar	verb	to chop, mince; to sting; to snack	past participle, fem
+justo	justo	adv	just; exactly
+justo	justo	adj	fair; just
+pasa	pasar	verb	to happen; to pass; to spend (time)	present, 3rd sg
+pasa	pasa	noun f	raisin
+carne	carne	noun f	meat; flesh
+suelo	suelo	noun m	ground; floor; soil
+suelo	soler	verb	to usually do; to tend to	present, 1st sg
+carpeta	carpeta	noun f	folder; binder
+@echar	verb	to throw; to pour; to throw out (echar de menos = to miss)
+@soler	verb	to usually do; to tend to

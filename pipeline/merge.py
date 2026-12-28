@@ -7,14 +7,16 @@ from pathlib import Path
 
 from .dedupe import outlet
 from .parse import LIFETIME_DAYS
-from .text import canonical_url, is_english, parse_iso
+from .text import canonical_url, in_language, parse_iso
 
-MAX_ITEMS = 600
-MAX_BYTES = 1_450_000
-TOPIC_CAPS = {"football": 80, "cricket": 60, "chess": 50, "ai": 110, "tech": 80, "stats": 160, "ml": 90, "politics": 38}
-TOPIC_FLOORS = {"football": 40, "cricket": 30, "chess": 30, "ai": 60, "tech": 40, "stats": 80, "ml": 40, "politics": 36}
+MAX_ITEMS = 630
+MAX_BYTES = 1_500_000
+TOPIC_CAPS = {"football": 80, "cricket": 60, "chess": 50, "ai": 110, "tech": 80, "stats": 160, "ml": 90, "politics": 38, "spanish": 28}
+TOPIC_FLOORS = {"football": 40, "cricket": 30, "chess": 30, "ai": 60, "tech": 40, "stats": 80, "ml": 40, "politics": 36, "spanish": 28}
 # Within politics: share for UK politics sources (group: ukpol), and most items per outlet in each half.
 UKPOL_SHARE, OUTLET_CAP = 0.5, 8
+# Most Spanish items per outlet, so that the most prolific one does not fill the topic.
+SPANISH_OUTLET_CAP = 8
 REQUIRED = ("id", "url", "title", "summary", "source", "sourceName", "topic", "kind", "publishedAt", "buzz")
 log = logging.getLogger("pipeline")
 
@@ -61,7 +63,8 @@ def retain(items: list[dict], sources: dict[str, dict], now: datetime) -> list[d
         return parse_iso(it["publishedAt"]) >= now - timedelta(days=limit)
 
     return [it for it in items
-            if it["source"] in sources and alive(it) and is_english(f"{it['title']}. {it['summary']}")]
+            if it["source"] in sources and alive(it)
+            and in_language(f"{it['title']}. {it['summary']}", sources[it["source"]].get("lang"))]
 
 
 def priority(item: dict, weight: float, now: datetime) -> float:
@@ -88,6 +91,17 @@ def balance_politics(ranked: list[dict], sources: dict[str, dict]) -> list[dict]
     return uk[:n_uk] + other[: cap - n_uk]
 
 
+def balance_spanish(ranked: list[dict], sources: dict[str, dict]) -> list[dict]:
+    outlets: dict[str, int] = {}
+    out = []
+    for it in ranked:
+        name = outlet(sources[it["source"]]["name"])
+        if outlets.get(name, 0) < SPANISH_OUTLET_CAP:
+            outlets[name] = outlets.get(name, 0) + 1
+            out.append(it)
+    return out[: TOPIC_CAPS["spanish"]]
+
+
 def select(items: list[dict], sources: dict[str, dict], now: datetime, limit: int = MAX_ITEMS) -> list[dict]:
     ranked = sorted(items, key=lambda i: (-priority(i, sources[i["source"]]["weight"], now), i["id"]))
     per_source: dict[str, int] = {}
@@ -100,6 +114,7 @@ def select(items: list[dict], sources: dict[str, dict], now: datetime, limit: in
     pools["politics"] = balance_politics(
         [it for it in ranked if it["topic"] == "politics"
          and it["source"] in sources], sources)
+    pools["spanish"] = balance_spanish([it for it in ranked if it["topic"] == "spanish"], sources)
     chosen = [it for t, pool in pools.items() for it in pool[: TOPIC_FLOORS[t]]]
     rest = [it for t, pool in pools.items() for it in pool[TOPIC_FLOORS[t]:]]
     rest.sort(key=lambda i: (-priority(i, sources[i["source"]]["weight"], now), i["id"]))

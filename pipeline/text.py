@@ -93,3 +93,21 @@ def is_english(text: str) -> bool:
     words = re.findall(r"[^\W\d_]+", text.lower())
     foreign = sum(w in _FOREIGN for w in words)
     return foreign < 2 or foreign <= sum(w in _ENGLISH for w in words)
+
+
+_SPANISH = set("de la el los las que en y un una por para con del se al es su lo como más pero sus".split())
+
+
+_CATALAN = set("amb els és com dels als més aquest aquesta però i l d s".split())
+
+
+def is_spanish(text: str) -> bool:
+    """Mirror of is_english for Spanish sources (some of them also publish in English or Catalan)."""
+    words = re.findall(r"[^\W\d_]+", text.lower())
+    spanish = sum(w in _SPANISH for w in words)
+    catalan = sum(w in _CATALAN for w in words)
+    return spanish >= 2 and catalan < 2 and spanish > sum(w in _ENGLISH for w in words)
+
+
+def in_language(text: str, lang: str | None) -> bool:
+    return is_spanish(text) if lang == "es" else is_english(text)

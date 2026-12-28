@@ -14,14 +14,16 @@ _STOP = set("a an and are as at be by for from has have how in is it its new of 
 # Words too common in one beat to show that two headlines are about the same event.
 _GENERIC = set("premier league season england world cup test team match chess cricket football ai uk day year "
                "rapid open women men aged dies south africa australia zealand new india united city".split())
+_STOP_ES = set("a al con de del el en es la las lo los para por que se su sus un una y o no como más qué cómo".split())
 # Same outlet, same day: follow-ups on one incident.
 SAME_OUTLET_SIM, SAME_OUTLET_HOURS = 0.76, 12
 # Politics & current affairs may absorb into tech/ai: the more specific topic represents the story.
 _FAMILY = {"politics": "tech", "ai": "tech", "tech": "tech", "stats": "stats", "ml": "stats"}
 
 
-def title_tokens(title: str) -> set[str]:
-    return {w for w in re.findall(r"[a-z0-9]+", title.lower().replace("'s", "")) if w not in _STOP and (len(w) > 1 or w.isdigit())}
+def title_tokens(title: str, lang: str | None = None) -> set[str]:
+    pattern, stop = (r"[^\W_]+", _STOP_ES) if lang == "es" else (r"[a-z0-9]+", _STOP)
+    return {w for w in re.findall(pattern, title.lower().replace("'s", "")) if w not in stop and (len(w) > 1 or w.isdigit())}
 
 
 def _jaccard(a: set, b: set) -> float:
@@ -34,6 +36,8 @@ def _numbers(tokens: set) -> set:
 
 def same_story(a: dict, b: dict, ta: set, tb: set, sim: float) -> bool:
     """a and b are items; near-identical titles always match, otherwise news from different outlets."""
+    if a.get("lang") != b.get("lang"):  # never merge Spanish reading material with the English story
+        return False
     jac = _jaccard(ta, tb)
     na, nb = _numbers(ta), _numbers(tb)
     if na and nb and na != nb:  # "day 2" vs "day 3", "part 1" vs "part 2"
@@ -55,6 +59,8 @@ def same_story(a: dict, b: dict, ta: set, tb: set, sim: float) -> bool:
     shared = len(ta & tb)
     if len((ta & tb) - _GENERIC) < 2:
         return False
+    if a.get("lang") == "es":  # similarity is less reliable in Spanish, so also ask for more shared words
+        return sim >= WEAK_SIM and shared >= 4 and jac >= 0.35
     return (sim >= STRONG_SIM and shared >= 2) or (sim >= WEAK_SIM and shared >= 3 and jac >= 0.2)
 
 
@@ -76,7 +82,7 @@ def cluster(items: list[dict], weights: dict[str, float]) -> list[dict]:
     tokens: list[set] = []
     vecs = np.zeros((len(order), len(unpack(order[0]["emb"])) if order else 0), dtype=np.float32)
     for it in order:
-        v, t = unpack(it["emb"]), title_tokens(it["title"])
+        v, t = unpack(it["emb"]), title_tokens(it["title"], it.get("lang"))
         known = aliases.get(it["url"])
         if known is not None and known is not it:
             known["_buzz"] = max(known.get("_buzz", 0), it.get("_buzz", 0))

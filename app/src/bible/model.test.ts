@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   MAX_READ_SECONDS, MIN_READ_SECONDS, bookProgress, loggedToday, markMatches, nivUrl, parseReference, quote, readingDay,
-  reference, requiredSeconds, search, step, swipeDirection, topVerse, validPlace, versesOf, type Book, type Chapter,
-} from './model';
+  reference, requiredSeconds, search, step, swipeDirection, topVerse, validPlace, versesOf, type Book, type Chapter, migratePrefs } from './model';
 
 const books: Book[] = [
   { id: 'GEN', name: 'Genesis', chapters: 50 },
@@ -90,5 +89,13 @@ describe('search, progress and gestures', () => {
     expect(topVerse(at(-100, 20), 60)).toBe(5);
     expect(topVerse(at(-100, 300), 60)).toBe(4);
     expect(topVerse(at(-300, -100), 60)).toBe(5);
+  });
+});
+
+describe('reading preferences', () => {
+  it('moves the old default size once and keeps chosen sizes', () => {
+    expect(migratePrefs({ size: 19, numbers: false })).toEqual({ size: 17, numbers: false, v: 2 });
+    expect(migratePrefs({ size: 23, numbers: true }).size).toBe(23);
+    expect(migratePrefs({ size: 19, numbers: true, v: 2 }).size).toBe(19);
   });
 });

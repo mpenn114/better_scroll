@@ -19,7 +19,7 @@ from .text import iso
 
 SOURCES_PATH = Path(__file__).with_name("sources.yaml")
 FIELDS = ("id", "url", "title", "summary", "source", "sourceName", "topic", "kind",
-          "authors", "publishedAt", "firstSeen", "image", "buzz", "alsoIn", "emb")
+          "authors", "publishedAt", "firstSeen", "image", "buzz", "alsoIn", "emb", "lang")
 log = logging.getLogger("pipeline")
 
 

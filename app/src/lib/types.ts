@@ -1,6 +1,6 @@
 // Contracts shared by the pipeline, generators and app. See docs/ARCHITECTURE.md.
 
-export type Topic = 'football' | 'cricket' | 'chess' | 'ai' | 'tech' | 'stats' | 'ml' | 'politics';
+export type Topic = 'football' | 'cricket' | 'chess' | 'ai' | 'tech' | 'stats' | 'ml' | 'politics' | 'spanish';
 
 export interface FeedItem {
   id: string; // stable hash of canonical URL (arXiv id for papers)
@@ -15,6 +15,7 @@ export interface FeedItem {
   publishedAt: string; // ISO 8601 UTC
   firstSeen?: string; // ISO UTC, papers: when the pipeline first saw it; recency ranking uses publishedAt for news, firstSeen ?? publishedAt for papers
   image?: string;
+  lang?: string; // 'es' for Spanish articles; absent means English
   buzz: number; // 0..1 importance: cross-source coverage, points etc.
   alsoIn?: { sourceName: string; url: string }[];
   emb?: string; // base64 int8[embDim]
