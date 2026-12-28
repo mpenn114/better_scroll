@@ -91,7 +91,7 @@ public class SmokeTest {
         SystemClock.sleep(3000);
         shot("7-lesson");
         back();
-        find("Contents"); // hardware back: lesson to course
+        containing("Contents"); // hardware back: lesson to course
         back();
         containing("Short courses, theory first");
 
@@ -170,10 +170,26 @@ public class SmokeTest {
     }
 
     private void scroll() {
+        swipe(3, 1);
+    }
+
+    /** Drags up or down the middle of the screen, between quarters of its height. */
+    private void swipe(int from, int to) {
         int w = device.getDisplayWidth();
         int h = device.getDisplayHeight();
-        device.swipe(w / 2, h * 2 / 3, w / 2, h / 3, 30);
+        device.swipe(w / 2, h * from / 4, w / 2, h * to / 4, 30);
         SystemClock.sleep(1000);
+    }
+
+    private UiObject2 poll(Pattern pattern, long wait) {
+        long end = SystemClock.uptimeMillis() + wait;
+        while (true) {
+            if (Build.VERSION.SDK_INT >= 34) instrumentation.getUiAutomation().clearCache();
+            UiObject2 found = device.findObject(By.text(pattern));
+            if (found == null) found = device.findObject(By.desc(pattern));
+            if (found != null || SystemClock.uptimeMillis() > end) return found;
+            SystemClock.sleep(500);
+        }
     }
 
     /** Scrolls until the element is clear of the tab bar, then taps it. */
@@ -193,16 +209,21 @@ public class SmokeTest {
         return require(text, Pattern.compile(".*" + Pattern.quote(text) + ".*", Pattern.CASE_INSENSITIVE | Pattern.DOTALL));
     }
 
-    /** Polls afresh: a WebView label that changed can stay in the accessibility cache under its old text. */
+    /**
+     * Polls afresh, as a WebView label that changed can stay in the accessibility cache under its old
+     * text. What is out of view is not reported at all, so after a while it also looks up and down the page.
+     */
     private UiObject2 require(String text, Pattern pattern) throws Exception {
-        UiObject2 found = null;
-        long end = SystemClock.uptimeMillis() + WAIT;
-        while (found == null && SystemClock.uptimeMillis() < end) {
-            if (Build.VERSION.SDK_INT >= 34) instrumentation.getUiAutomation().clearCache();
-            found = device.findObject(By.text(pattern));
-            if (found == null) found = device.findObject(By.desc(pattern));
-            if (found == null) SystemClock.sleep(500);
+        UiObject2 found = poll(pattern, 15_000);
+        for (int i = 0; i < 4 && found == null; i++) {
+            swipe(1, 3);
+            found = poll(pattern, 1000);
         }
+        for (int i = 0; i < 10 && found == null; i++) {
+            swipe(3, 1);
+            found = poll(pattern, 1000);
+        }
+        if (found == null) found = poll(pattern, 10_000);
         if (found == null) shot("missing-" + text.replaceAll("[^A-Za-z]+", "-"));
         assertNotNull("not on screen: " + text, found);
         return found;
