@@ -66,7 +66,33 @@ export interface TrailPuzzle {
   walls: { a: number; b: number }[]; // blocked adjacent pairs
   solution: number[]; // cells in visiting order
 }
-export interface SudokuPuzzle { givens: (number | null)[]; solution: number[] } // 6x6, boxes 2 rows x 3 cols
+/** Guess one side's team sheet from a real match in the last 15 years. */
+export interface LineupPuzzle {
+  matchId: string;
+  competition: string; // 'Champions League'
+  stage?: string; // 'Final', 'Matchday 29'
+  season: string; // '2018/19' or '2022' for tournaments
+  date: string; // YYYY-MM-DD
+  venue?: string;
+  home: string;
+  away: string;
+  score: string; // '2-1', home first; with 'aet' / pens suffix when relevant
+  side: 'home' | 'away'; // the team to guess
+  formation?: string; // '4-3-3'
+  players: LineupPlayer[]; // 11 starters (GK first, then back to front), then subs used in order of entry
+}
+export interface LineupPlayer {
+  name: string; // display name, 'Mohamed Salah'
+  accept: string[]; // normalised accepted answers (lower case, no accents): surname, full name, common name
+  started: boolean;
+  position: 'GK' | 'DF' | 'MF' | 'FW';
+  x?: number; y?: number; // starters: pitch position 0..1 (x left to right, y own goal to opponent's)
+  shirt?: number;
+  minuteOn?: number; // subs
+  nationality: string; // hint 1, national team at the time or main citizenship: 'Egypt'
+  career: { club: string; from: string; to?: string }[]; // hint 2, senior clubs in order, years; no youth teams
+  initials: string; // hint 3, 'M. S.'
+}
 export interface ChessPuzzle {
   id: string;
   fen: string; // position with the SOLVER to move (opponent's setup move already applied)
@@ -103,7 +129,7 @@ export interface DailyGames {
   crowns: CrownsPuzzle;
   duo: DuoPuzzle;
   trail: TrailPuzzle;
-  sudoku: SudokuPuzzle;
+  lineup: LineupPuzzle;
   chess: ChessPuzzle;
   posterior: PosteriorPuzzle;
 }
