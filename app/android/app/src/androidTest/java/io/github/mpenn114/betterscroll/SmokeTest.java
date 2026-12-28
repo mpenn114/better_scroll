@@ -51,6 +51,12 @@ public class SmokeTest {
     public void setUp() {
         app = instrumentation.getTargetContext();
         device = UiDevice.getInstance(instrumentation);
+        // The emulator's launcher can freeze, and the system's box about it covers our app.
+        if (device.hasObject(By.textContains("Launcher isn"))) {
+            UiObject2 closeApp = device.findObject(By.text("Close app"));
+            if (closeApp != null) closeApp.click();
+            SystemClock.sleep(2000);
+        }
     }
 
     private static final int DARK = 0xff151412;

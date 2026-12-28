@@ -13,6 +13,9 @@ adb shell settings put global hide_error_dialogs 1
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
 sleep 45 # a restored snapshot keeps starting services for a while, and UI Automator misses windows meanwhile
+# The launcher often freezes after a restore, and its "isn't responding" box would cover the app.
+adb shell am force-stop com.google.android.apps.nexuslauncher
+sleep 5
 adb logcat -c
 adb shell settings put secure show_ime_with_hard_keyboard 1
 adb shell am instrument -w "$pkg.test/androidx.test.runner.AndroidJUnitRunner" | tee "$out/instrument.txt"
