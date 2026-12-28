@@ -78,7 +78,7 @@ public class SmokeTest {
         assertBars("2-bible", DARK, false); // the gate strip, not the page colour, is under the status bar
         assertInside(find("Bible").getVisibleBounds());
         gate.click();
-        containing("Read a chapter first").click();
+        tap("Read a chapter first");
         SystemClock.sleep(1500);
         find("Feed").click();
         SystemClock.sleep(5000);
@@ -86,8 +86,8 @@ public class SmokeTest {
         assertInside(find("Feed").getVisibleBounds());
 
         find("Learn").click();
-        containing("Neural networks for the mathematical").click();
-        containing("Networks as function classes").click();
+        tap("Neural networks for the mathematical");
+        tap("Networks as function classes");
         SystemClock.sleep(3000);
         shot("7-lesson");
         back();
@@ -96,7 +96,7 @@ public class SmokeTest {
         containing("Short courses, theory first");
 
         find("Play").click();
-        containing("Team Sheet").click();
+        tap("Team Sheet");
         UiObject2 input = device.wait(Until.findObject(By.clazz("android.widget.EditText")), WAIT);
         assertNotNull("no name input", input);
         shot("8-team-sheet");
@@ -115,7 +115,7 @@ public class SmokeTest {
         find("You").click();
         containing("Everything here stays on this phone");
         assertBars("10-you", DARK, true);
-        containing("Your model").click();
+        tap("Your model");
         SystemClock.sleep(1500);
         shot("11-you-model");
         back();
@@ -174,6 +174,19 @@ public class SmokeTest {
         int h = device.getDisplayHeight();
         device.swipe(w / 2, h * 2 / 3, w / 2, h / 3, 30);
         SystemClock.sleep(1000);
+    }
+
+    /** Scrolls until the element is clear of the tab bar, then taps it. */
+    private void tap(String text) throws Exception {
+        for (int i = 0; ; i++) {
+            SystemClock.sleep(1000); // let the page settle, so that the position is current
+            UiObject2 found = containing(text);
+            if (i == 6 || found.getVisibleBounds().bottom < screen().bottom * 85 / 100) {
+                found.click();
+                return;
+            }
+            scroll();
+        }
     }
 
     private UiObject2 containing(String text) throws Exception {
