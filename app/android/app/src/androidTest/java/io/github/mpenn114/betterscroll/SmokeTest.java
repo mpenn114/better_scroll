@@ -9,7 +9,9 @@ import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
+import android.graphics.Color;
 import android.graphics.Rect;
+import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.WindowInsets;
@@ -23,7 +25,7 @@ import androidx.test.uiautomator.UiObject2;
 import androidx.test.uiautomator.Until;
 import java.io.File;
 import java.io.FileOutputStream;
-import java.util.Collection;
+import java.io.InputStream;
 import java.util.Map;
 import java.util.regex.Pattern;
 import org.json.JSONObject;
@@ -47,26 +49,143 @@ public class SmokeTest {
         device = UiDevice.getInstance(instrumentation);
     }
 
+    private static final int DARK = 0xff151412;
+    private static final int LIGHT = 0xfff6f3ec;
+
     @Test
     public void mainApp() throws Exception {
-        app.startActivity(app.getPackageManager().getLaunchIntentForPackage(app.getPackageName())
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        shell("cmd uimode night yes");
+        launch();
         UiObject2 start = find("Start reading");
-        shot("1-first-launch");
+        assertBars("1-first-launch", DARK, true);
         assertInside(find("Better Scroll").getVisibleBounds());
         start.click();
 
         UiObject2 gate = find("Gate settings"); // the reading gate is on by default
         SystemClock.sleep(4000);
-        shot("2-bible");
+        assertBars("2-bible", DARK, false); // the gate strip, not the page colour, is under the status bar
         assertInside(find("Bible").getVisibleBounds());
         gate.click();
         find("Read a chapter first").click();
         SystemClock.sleep(1500);
         find("Feed").click();
         SystemClock.sleep(5000);
-        shot("3-feed");
+        assertBars("3-feed", DARK, true);
         assertInside(find("Feed").getVisibleBounds());
+
+        find("Learn").click();
+        containing("Neural networks for the mathematical").click();
+        containing("Networks as function classes").click();
+        SystemClock.sleep(3000);
+        shot("7-lesson");
+        back();
+        find("Contents"); // hardware back: lesson to course
+        back();
+        containing("Short courses, theory first");
+
+        find("Play").click();
+        containing("Team Sheet").click();
+        UiObject2 input = device.wait(Until.findObject(By.clazz("android.widget.EditText")), WAIT);
+        assertNotNull("no name input", input);
+        shot("8-team-sheet");
+        input.click();
+        SystemClock.sleep(4000);
+        shot("9-team-sheet-keyboard");
+        int keyboard = insets(WindowInsets.Type.ime()).bottom;
+        assertTrue("the soft keyboard did not open", keyboard > 0);
+        Rect field = device.findObject(By.clazz("android.widget.EditText")).getVisibleBounds();
+        assertTrue("input " + field + " is under the keyboard", field.bottom <= screen().bottom - keyboard + dp(1) && field.height() > 0);
+        back(); // closes the keyboard
+        SystemClock.sleep(1500);
+        back(); // game to the list of puzzles
+        containing("Puzzles");
+
+        find("You").click();
+        containing("Everything here stays on this phone");
+        assertBars("10-you", DARK, true);
+        containing("Your model").click();
+        SystemClock.sleep(1500);
+        shot("11-you-model");
+        back();
+        containing("Everything here stays on this phone");
+
+        // The in-app theme, while the system stays dark.
+        UiObject2 light = null;
+        for (int i = 0; i < 8 && light == null; i++) {
+            UiObject2 found = device.findObject(By.text("Light"));
+            if (found != null && found.getVisibleBounds().bottom < screen().bottom * 4 / 5) light = found;
+            else scroll();
+        }
+        assertNotNull("no theme control", light);
+        light.click();
+        SystemClock.sleep(2000);
+        assertBars("12-light-appearance", LIGHT, false);
+        find("Feed").click();
+        SystemClock.sleep(2000);
+        assertBars("13-light-feed", LIGHT, false);
+        find("Learn").click();
+        SystemClock.sleep(1500);
+        assertBars("14-light-learn", LIGHT, true);
+        find("Bible").click();
+        SystemClock.sleep(3000);
+        assertBars("15-light-bible", LIGHT, false);
+
+        launch(); // onboarding and the chosen theme are remembered
+        find("Feed");
+        SystemClock.sleep(3000);
+        assertTrue("onboarding shown again", device.findObject(By.text("Start reading")) == null);
+        assertBars("16-relaunch", LIGHT, true);
+    }
+
+    private void launch() {
+        app.startActivity(app.getPackageManager().getLaunchIntentForPackage(app.getPackageName())
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        SystemClock.sleep(1000);
+    }
+
+    private void shell(String command) throws Exception {
+        try (InputStream out = new ParcelFileDescriptor.AutoCloseInputStream(
+            instrumentation.getUiAutomation().executeShellCommand(command))) {
+            while (out.read() >= 0) {
+                // wait for the command to finish
+            }
+        }
+    }
+
+    private void back() {
+        device.pressBack();
+        SystemClock.sleep(1500);
+    }
+
+    private void scroll() {
+        int w = device.getDisplayWidth();
+        int h = device.getDisplayHeight();
+        device.swipe(w / 2, h * 2 / 3, w / 2, h / 3, 30);
+        SystemClock.sleep(1000);
+    }
+
+    private UiObject2 containing(String text) {
+        Pattern part = Pattern.compile(".*" + Pattern.quote(text) + ".*", Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
+        UiObject2 found = device.wait(Until.findObject(By.text(part)), 15_000);
+        if (found == null) found = device.wait(Until.findObject(By.desc(part)), 5000);
+        assertNotNull("not on screen: " + text, found);
+        return found;
+    }
+
+    /** Both system bars (and optionally the strip just below the status bar) are the page colour. */
+    private void assertBars(String name, int colour, boolean pageTop) throws Exception {
+        Bitmap b = shot(name);
+        android.graphics.Insets bars = insets(WindowInsets.Type.systemBars());
+        assertColour(name + " status bar", colour, b.getPixel(b.getWidth() / 3, bars.top / 2));
+        assertColour(name + " navigation bar", colour, b.getPixel(10, b.getHeight() - bars.bottom / 2));
+        if (pageTop) assertColour(name + " below the status bar", colour, b.getPixel(4, bars.top + 3));
+    }
+
+    private void assertColour(String where, int expected, int actual) {
+        boolean close = Math.abs(Color.red(expected) - Color.red(actual)) <= 3
+            && Math.abs(Color.green(expected) - Color.green(actual)) <= 3
+            && Math.abs(Color.blue(expected) - Color.blue(actual)) <= 3;
+        assertTrue(where + " is " + Integer.toHexString(actual) + ", not " + Integer.toHexString(expected), close);
     }
 
     @Test
@@ -125,25 +244,46 @@ public class SmokeTest {
         return found;
     }
 
-    /** The element must be clear of the status and navigation bars. */
-    private void assertInside(Rect element) {
-        Rect safe = new Rect();
-        instrumentation.runOnMainSync(() -> {
-            Collection<Activity> resumed = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED);
-            View decor = resumed.iterator().next().getWindow().getDecorView();
-            android.graphics.Insets bars = decor.getRootWindowInsets().getInsets(WindowInsets.Type.systemBars());
-            safe.set(0, bars.top, decor.getWidth(), decor.getHeight() - bars.bottom);
-        });
-        assertTrue(element + " overlaps the system bars; safe area " + safe,
-            element.top >= safe.top && element.bottom <= safe.bottom);
+    private Activity activity() {
+        return ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).iterator().next();
     }
 
-    private void shot(String name) throws Exception {
+    private android.graphics.Insets insets(int type) {
+        android.graphics.Insets[] out = new android.graphics.Insets[1];
+        instrumentation.runOnMainSync(() ->
+            out[0] = activity().getWindow().getDecorView().getRootWindowInsets().getInsets(type));
+        return out[0];
+    }
+
+    private Rect screen() {
+        Rect out = new Rect();
+        instrumentation.runOnMainSync(() -> {
+            View decor = activity().getWindow().getDecorView();
+            out.set(0, 0, decor.getWidth(), decor.getHeight());
+        });
+        return out;
+    }
+
+    private int dp(int value) {
+        return (int) Math.ceil(value * app.getResources().getDisplayMetrics().density);
+    }
+
+    /** The element must be clear of the system bars; 1dp allows for CSS pixel rounding. */
+    private void assertInside(Rect element) {
+        android.graphics.Insets bars = insets(WindowInsets.Type.systemBars());
+        Rect screen = screen();
+        Rect safe = new Rect(0, bars.top, screen.right, screen.bottom - bars.bottom);
+        assertTrue(element + " overlaps the system bars; safe area " + safe,
+            element.top >= safe.top - dp(1) && element.bottom <= safe.bottom + dp(1));
+    }
+
+    private Bitmap shot(String name) throws Exception {
         File dir = new File(app.getExternalFilesDir(null), "screens");
         dir.mkdirs();
         Bitmap bitmap = instrumentation.getUiAutomation().takeScreenshot();
         try (FileOutputStream out = new FileOutputStream(new File(dir, name + ".png"))) {
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, out);
         }
+        return bitmap.copy(Bitmap.Config.ARGB_8888, false);
     }
 }

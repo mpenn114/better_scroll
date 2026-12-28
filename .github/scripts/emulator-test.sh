@@ -10,6 +10,7 @@ mkdir -p "$out"
 adb install -r "$apks/release/app-release.apk"
 adb install -r "$apks/androidTest/release/app-release-androidTest.apk"
 adb logcat -c
+adb shell settings put secure show_ime_with_hard_keyboard 1
 adb shell am instrument -w "$pkg.test/androidx.test.runner.AndroidJUnitRunner" | tee "$out/instrument.txt"
 adb logcat -d > "$out/logcat.txt"
 adb pull "/sdcard/Android/data/$pkg/files/screens" "$out/" || echo "no screenshots"

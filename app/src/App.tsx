@@ -1,6 +1,5 @@
 import { App as CapApp } from '@capacitor/app';
-import { Capacitor } from '@capacitor/core';
-import { StatusBar, Style } from '@capacitor/status-bar';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { BibleIcon, FeedIcon, LearnIcon, LockIcon, PlayIcon, YouIcon } from './components/icons';
 import { clearToast, toast } from './components/toast';
@@ -30,6 +29,9 @@ const TABS: [Section, string, typeof FeedIcon][] = [
   ['feed', 'Feed', FeedIcon], ['learn', 'Learn', LearnIcon], ['play', 'Play', PlayIcon], ['bible', 'Bible', BibleIcon], ['you', 'You', YouIcon],
 ];
 
+// Native: paints behind the system bars and sets their icon colour.
+const WindowColor = registerPlugin<{ set(o: { color: string; dark: boolean }): Promise<void> }>('WindowColor');
+
 function useTheme(theme: 'system' | 'light' | 'dark') {
   useEffect(() => {
     const media = matchMedia('(prefers-color-scheme: dark)');
@@ -38,8 +40,7 @@ function useTheme(theme: 'system' | 'light' | 'dark') {
       document.documentElement.dataset.theme = dark ? 'dark' : 'light';
       document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#151412' : '#f6f3ec');
       if (Capacitor.isNativePlatform()) {
-        void StatusBar.setStyle({ style: dark ? Style.Dark : Style.Light }).catch(() => {});
-        void StatusBar.setBackgroundColor({ color: dark ? '#151412' : '#f6f3ec' }).catch(() => {});
+        void WindowColor.set({ color: dark ? '#151412' : '#f6f3ec', dark }).catch(() => {});
       }
     };
     apply();
