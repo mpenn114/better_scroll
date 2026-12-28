@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 
 import feedparser
 
-from .text import canonical_url, clean, item_id, iso, truncate
+from .text import canonical_url, clean, is_english, item_id, iso, truncate
 
 LIFETIME_DAYS = {"news": 4, "discussion": 4, "blog": 21, "paper": 21}
 
@@ -100,6 +100,11 @@ def parse_feed(content: bytes, src: dict, config: dict, now: datetime) -> tuple[
         tags = [t.get("term", "") for t in e.get("tags", [])] if src["kind"] == "news" else []
         if any(re.search(p, x, re.I) for p in excluded for x in (title, url)) \
                 or any(t in ("Letters", "Cartoons", "Crosswords", "Betting") for t in tags):
+            continue
+        terms = [t.get("term", "") for t in e.get("tags", [])]
+        if src.get("tags") and terms and not any(re.search(src["tags"], t, re.I) for t in terms):
+            continue
+        if not is_english(f"{title}. {summary}"):
             continue
         if src.get("include") and not re.search(src["include"], hay, re.I):
             continue

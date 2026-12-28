@@ -78,3 +78,18 @@ def iso(dt: datetime) -> str:
 def parse_iso(s: str) -> datetime:
     d = datetime.fromisoformat(s.replace("Z", "+00:00"))
     return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+
+
+_ENGLISH = set("the of and to is are was were for with that this it on in an be by from as at have has not what how why".split())
+_FOREIGN = set("le la les des du de est une un pour qui que dans sur pas nous il elle aux ce cette ou avec "
+               "der das und ist nicht ein eine von mit zu auf el los las una por para con del como".split())
+
+
+def is_english(text: str) -> bool:
+    """Cheap language check: mostly Latin script, and not dominated by French/German/Spanish function words."""
+    letters = [c for c in text if c.isalpha()]
+    if letters and sum(ord(c) > 0x24F and not 0x370 <= ord(c) <= 0x3FF for c in letters) > 0.2 * len(letters):
+        return False
+    words = re.findall(r"[^\W\d_]+", text.lower())
+    foreign = sum(w in _FOREIGN for w in words)
+    return foreign < 2 or foreign <= sum(w in _ENGLISH for w in words)

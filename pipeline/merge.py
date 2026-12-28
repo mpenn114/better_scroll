@@ -7,7 +7,7 @@ from pathlib import Path
 
 from .dedupe import outlet
 from .parse import LIFETIME_DAYS
-from .text import canonical_url, parse_iso
+from .text import canonical_url, is_english, parse_iso
 
 MAX_ITEMS = 600
 MAX_BYTES = 1_450_000
@@ -60,7 +60,8 @@ def retain(items: list[dict], sources: dict[str, dict], now: datetime) -> list[d
         limit = sources[it["source"]].get("max_age_days", life)
         return parse_iso(it["publishedAt"]) >= now - timedelta(days=limit)
 
-    return [it for it in items if it["source"] in sources and alive(it)]
+    return [it for it in items
+            if it["source"] in sources and alive(it) and is_english(f"{it['title']}. {it['summary']}")]
 
 
 def priority(item: dict, weight: float, now: datetime) -> float:

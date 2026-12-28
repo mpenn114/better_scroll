@@ -9,7 +9,7 @@ from pipeline.dedupe import buzz, cluster
 from pipeline.embed import DIM, PCA_PATH, pack, project, unpack
 from pipeline.merge import MAX_ITEMS, load_previous, retain, select
 from pipeline.parse import parse_crossref, parse_feed
-from pipeline.text import canonical_url, clean, item_id, iso, truncate
+from pipeline.text import canonical_url, clean, is_english, item_id, iso, truncate
 
 NOW = datetime(2026, 12, 28, 12, tzinfo=timezone.utc)
 CONFIG = cli.load_config()
@@ -200,3 +200,20 @@ def test_story_stays_in_the_more_specific_topic():
     other = item("guardian-world", title, hours=3)
     [rep] = cluster([pol, other, tech], {"bbc-news": 9})
     assert rep["topic"] == "tech"
+
+
+def test_language_filter():
+    assert not is_english("Qui assure l’assureur de dernier ressort ?")
+    assert not is_english("配色事典配色事典")
+    for ok in ("Survey Statistics: nonignorable MRP", "Fisher-Rao flows", "Le Pen and the future of the French right",
+               "Rio de Janeiro hosts the summit"):
+        assert is_english(ok)
+
+
+def test_personal_blog_tags():
+    def entry(title, tag):
+        return (f"<item><title>{title}</title><link>https://x.org/{tag}</link><category>{tag}</category>"
+                "<pubDate>Mon, 28 Dec 2026 10:00:00 GMT</pubDate></item>")
+    rss = "<rss version='2.0'><channel>" + entry("off to India", "Travel") + entry("of dice", "Statistics") + "</channel></rss>"
+    _, out = parse_feed(rss.encode(), SOURCES["xian"], CONFIG, NOW)
+    assert [i["title"] for i in out] == ["of dice"]
