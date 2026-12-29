@@ -16,4 +16,7 @@ kept 4 days, blogs and papers 21). Optional: `include` / `exclude` regexes, `ai_
 `type: arxiv` (the url is an API search query) or `type: crossref`. Run the pipeline and check the source's
 row in the summary table. Slugs are features in the on-device model, so do not rename them.
 
+Spanish sources need `about: <topic>` or `about_from: [topics]` (keyword rules in `about.py`; without either,
+all rules apply). `football_only: true` keeps only football analytics papers, which are retained 180 days.
+
 `pca.npz` is the fixed projection. Only refit (`python -m pipeline.fit_pca`) on purpose: it changes `embVersion`.

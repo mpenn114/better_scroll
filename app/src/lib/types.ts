@@ -15,6 +15,7 @@ export interface FeedItem {
   publishedAt: string; // ISO 8601 UTC
   firstSeen?: string; // ISO UTC, papers: when the pipeline first saw it; recency ranking uses publishedAt for news, firstSeen ?? publishedAt for papers
   image?: string;
+  about?: Topic; // the interest behind an item filed elsewhere: 'football' for a football analytics paper (topic stats/ml), or the subject of a Spanish article
   lang?: string; // 'es' for Spanish articles; absent means English
   buzz: number; // 0..1 importance: cross-source coverage, points etc.
   alsoIn?: { sourceName: string; url: string }[];
@@ -54,18 +55,36 @@ export interface Course {
 export interface Courses { version: 1; hash: string; courses: Course[] }
 
 /** Cells are always row-major indices: r * n + c. */
-export interface CrownsPuzzle { n: number; regions: number[]; solution: number[] /* column of crown, by row */ }
-export interface DuoPuzzle {
-  n: 6;
-  givens: (0 | 1 | null)[];
-  edges: { a: number; b: number; rel: '=' | 'x' }[];
-  solution: (0 | 1)[];
+/** Three original problems in the style of a UK school maths challenge, easiest first. */
+export interface ChallengePuzzle {
+  questions: {
+    id: string; // stable, e.g. 'digits-07'
+    level: 1 | 2 | 3;
+    prompt: string; // markdown + $tex$
+    options?: string[]; // five choices (markdown + $tex$); absent when the answer is a whole number to type
+    answer: number; // index into options, or the whole number itself
+    hint: string; // markdown + $tex$
+    solution: string; // markdown + $tex$
+  }[];
 }
-export interface TrailPuzzle {
-  n: number;
-  numbers: { cell: number; k: number }[]; // k = 1..K; 1 is the start and K the end
-  walls: { a: number; b: number }[]; // blocked adjacent pairs
-  solution: number[]; // cells in visiting order
+/** Two short Python puzzles of different kinds. */
+export interface CodePuzzle {
+  rounds: {
+    id: string;
+    kind: 'output' | 'bug' | 'blank' | 'cost'; // what does it print | which line is wrong | fill ____ | running time
+    title: string;
+    prompt: string; // markdown + $tex$
+    code: string; // Python 3, at most 14 lines of at most 44 characters
+    options?: string[]; // four plain-text choices, shown in monospace; absent for 'bug'
+    answer: number; // index into options; for 'bug', the 1-based line number
+    explain: string; // markdown + $tex$
+  }[];
+}
+/** Make the target from the numbers, each used at most once, with + - x / and whole positive steps. */
+export interface TargetPuzzle {
+  numbers: number[]; // six
+  target: number; // 101 to 999, always reachable exactly
+  solution: string[]; // steps, e.g. ['75 + 3 = 78', '78 × 8 = 624']
 }
 /** Guess one side's team sheet from a real match in the last 15 years. */
 export interface LineupPuzzle {
@@ -127,9 +146,9 @@ export type PosteriorRound =
 
 export interface DailyGames {
   date: string; // YYYY-MM-DD
-  crowns: CrownsPuzzle;
-  duo: DuoPuzzle;
-  trail: TrailPuzzle;
+  challenge: ChallengePuzzle;
+  code: CodePuzzle;
+  target: TargetPuzzle;
   lineup: LineupPuzzle;
   chess: ChessPuzzle;
   posterior: PosteriorPuzzle;

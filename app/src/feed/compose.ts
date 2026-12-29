@@ -28,9 +28,13 @@ export function teasers(courses: Courses | null, done: (key: string) => boolean)
   return out;
 }
 
-/** What may be ranked: never a downvoted id (which also covers repeats of it), then the topic filter. */
+/**
+ * What may be ranked: never a downvoted id (which also covers repeats of it), nothing whose second
+ * interest is switched off (Spanish football when football is 'none'), then the topic filter.
+ */
 export function eligible(items: FeedItem[], hidden: Set<string>, levels: Levels, topic: Topic | null): FeedItem[] {
-  return items.filter((i) => !hidden.has(i.id) && (topic ? i.topic === topic : levels[i.topic] !== 'none'));
+  return items.filter((i) => !hidden.has(i.id) && !(i.about && levels[i.about] === 'none')
+    && (topic ? i.topic === topic : levels[i.topic] !== 'none'));
 }
 
 /** At most `limit` cards in total, interstitials included. */

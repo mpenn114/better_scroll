@@ -85,6 +85,16 @@ public class SmokeTest {
         assertBars("3-feed", DARK, true);
         assertInside(find("Feed").getVisibleBounds());
 
+        // Live scores: the strip (or its quiet link), the page, and a match on the BBC in the reader.
+        UiObject2 all = device.wait(Until.findObject(By.text(Pattern.compile("(?is)(all\\s*scores|.*cricket scores)"))), WAIT);
+        assertNotNull("no way into the scores", all);
+        all.click();
+        containing("Yesterday");
+        SystemClock.sleep(5000);
+        shot("4-scores");
+        back();
+        SystemClock.sleep(1500);
+
         find("Learn").click();
         tap("Neural networks for the mathematical");
         tap("Networks as function classes");
@@ -107,6 +117,19 @@ public class SmokeTest {
         assertTrue("the soft keyboard did not open", keyboard > 0);
         Rect field = device.findObject(By.clazz("android.widget.EditText")).getVisibleBounds();
         assertTrue("input " + field + " is under the keyboard", field.bottom <= screen().bottom - keyboard + dp(1) && field.height() > 0);
+        // Type through the input connection, not setText: the box must take real keystrokes and keep the keyboard.
+        device.executeShellCommand("input text zzzz");
+        SystemClock.sleep(2000);
+        if (Build.VERSION.SDK_INT >= 34) instrumentation.getUiAutomation().clearCache();
+        String typed = device.findObject(By.clazz("android.widget.EditText")).getText();
+        shot("9b-team-sheet-typed");
+        assertTrue("typed text did not arrive: " + typed, typed != null && typed.toLowerCase().contains("zzzz"));
+        assertTrue("the keyboard closed while typing", insets(WindowInsets.Type.ime()).bottom > 0);
+        device.pressEnter();
+        assertNotNull("no answer to the guess", poll(Pattern.compile(".*No zzzz on this team sheet.*", Pattern.CASE_INSENSITIVE | Pattern.DOTALL), 15_000));
+        SystemClock.sleep(1000);
+        shot("9c-team-sheet-guessed");
+        assertTrue("the keyboard closed after the guess", insets(WindowInsets.Type.ime()).bottom > 0);
         back(); // closes the keyboard
         SystemClock.sleep(1500);
         back(); // game to the list of puzzles

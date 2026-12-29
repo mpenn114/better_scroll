@@ -107,6 +107,12 @@ sources:
   - {slug: arxiv-bayes, name: arXiv Bayesian, type: arxiv, url: '(cat:stat.ME OR cat:stat.CO OR cat:stat.AP) AND abs:Bayesian', topic: stats, kind: paper, max_items: 20, weight: 1.2}
   - {slug: arxiv-stat-ml, name: arXiv stat.ML, type: arxiv, url: 'cat:stat.ML', topic: ml, kind: paper, max_items: 24, weight: 1.0, bayes_share: 0.5}
   - {slug: arxiv-cs-lg, name: arXiv cs.LG, type: arxiv, url: 'cat:cs.LG AND (abs:Bayesian OR abs:bandit OR abs:regret OR abs:"generalization bound" OR abs:"score matching" OR abs:"flow matching" OR abs:"diffusion models" OR abs:"neural tangent kernel" OR abs:"in-context learning" OR abs:"optimal transport" OR abs:"convergence rate" OR abs:"sample complexity")', topic: ml, kind: paper, max_items: 24, weight: 0.9, bayes_share: 0.5}
+  # Football analytics papers (`about: football`): kept 180 days, a reserved share of the feed (merge.py).
+  # `football_only` keeps what about.football_paper accepts. JQAS and IJCSS are open access.
+  - {slug: arxiv-football, name: arXiv football, type: arxiv, url: '(abs:soccer OR ti:football OR abs:"association football" OR abs:"football players" OR abs:"football matches" OR abs:"football match" OR abs:"football teams" OR abs:"expected goals" OR abs:"Premier League") AND (cat:stat.* OR cat:cs.LG OR cat:cs.AI OR cat:cs.CV OR cat:cs.SI OR cat:cs.MA OR cat:math.* OR cat:physics.soc-ph OR cat:physics.data-an OR cat:econ.*)', topic: stats, kind: paper, football_only: true, max_items: 45, weight: 1.0, max_age_days: 180}
+  - {slug: jqas, name: J. Quantitative Analysis in Sports, type: crossref, url: 'https://api.crossref.org/journals/1559-0410/works?sort=created&order=desc&rows=60', topic: stats, kind: paper, football_only: true, max_items: 10, weight: 1.0, max_age_days: 180}
+  - {slug: jsa, name: Journal of Sports Analytics, type: crossref, url: 'https://api.crossref.org/journals/2215-0218/works?sort=created&order=desc&rows=60', topic: stats, kind: paper, football_only: true, max_items: 8, weight: 0.9, max_age_days: 180}
+  - {slug: ijcss, name: Int. J. Computer Science in Sport, type: crossref, url: 'https://api.crossref.org/journals/1684-4769/works?sort=created&order=desc&rows=40', topic: stats, kind: paper, football_only: true, max_items: 6, weight: 0.8, max_age_days: 180}
   # Politics & current affairs. group ukpol = UK politics and policy, about half of the topic.
   - {slug: bbc-politics, name: BBC Politics, url: 'https://feeds.bbci.co.uk/news/politics/rss.xml', topic: politics, kind: news, max_items: 8, weight: 1.2, group: ukpol, exclude: *soft}
   - {slug: guardian-politics, name: Guardian Politics, url: 'https://www.theguardian.com/politics/rss', topic: politics, kind: news, max_items: 7, weight: 1.1, group: ukpol, exclude: *soft}
@@ -125,13 +131,22 @@ sources:
   - {slug: dw-world, name: DW World, url: 'https://rss.dw.com/rdf/rss-en-world', topic: politics, kind: news, max_items: 5, weight: 0.9, ai_reroute: true, topic_filter: news, exclude: *soft}
   - {slug: npr-world, name: NPR World, url: 'https://feeds.npr.org/1004/rss.xml', topic: politics, kind: news, max_items: 5, weight: 0.8, ai_reroute: true, topic_filter: news, exclude: *soft}
   - {slug: aljazeera, name: Al Jazeera, url: 'https://www.aljazeera.com/xml/rss/all.xml', topic: politics, kind: news, max_items: 5, weight: 0.8, ai_reroute: true, topic_filter: news, exclude: *soft}
-  # Spanish. All openly readable, no paywall.
-  - {slug: conversation-es, name: The Conversation (Español), url: 'https://theconversation.com/es/articles.atom', topic: spanish, lang: es, kind: blog, max_items: 8, weight: 1.2, exclude: *soft_es}
-  - {slug: sinc-reportajes, name: SINC Reportajes, url: 'https://www.agenciasinc.es/feed/Reportajes', topic: spanish, lang: es, kind: blog, max_items: 3, weight: 1.1, exclude: *soft_es}
-  - {slug: sinc-noticias, name: SINC, url: 'https://www.agenciasinc.es/feed/Noticias', topic: spanish, lang: es, kind: blog, max_items: 6, weight: 1.1, exclude: *soft_es}
-  - {slug: bbc-mundo, name: BBC News Mundo, url: 'https://feeds.bbci.co.uk/mundo/rss.xml', topic: spanish, lang: es, kind: news, max_items: 6, weight: 1.1, exclude: *soft_es}
-  - {slug: dw-es, name: DW Español, url: 'https://rss.dw.com/rdf/rss-sp-all', topic: spanish, lang: es, kind: news, max_items: 2, weight: 0.8, exclude: *soft_es}
-  - {slug: dw-es-ciencia, name: DW Ciencia, url: 'https://rss.dw.com/rdf/rss-sp-cyt', topic: spanish, lang: es, kind: blog, max_items: 3, weight: 1.0, exclude: *soft_es}
-  - {slug: dw-es-cultura, name: DW Cultura, url: 'https://rss.dw.com/rdf/rss-sp-cul', topic: spanish, lang: es, kind: blog, max_items: 3, weight: 0.9, exclude: *soft_es}
-  - {slug: xataka, name: Xataka, url: 'https://www.xataka.com/feedburner.xml', topic: spanish, lang: es, kind: news, max_items: 5, weight: 0.8, exclude: *soft_es}
-  - {slug: microsiervos, name: Microsiervos, url: 'https://www.microsiervos.com/index.xml', topic: spanish, lang: es, kind: blog, max_items: 4, weight: 0.8, exclude: *soft_es}
+  # Spanish. All openly readable, no paywall. Every item gets an `about` (the interest it serves): `about`
+  # fixes it for a source; otherwise about.py's keyword rules pick from `about_from` and drop what matches none.
+  # Not used: AS (refuses automated fetches), Marca (stale feed), 20minutos (celebrity quotes), El Diario, ABC, La Vanguardia and MIT TR
+  # en español (not marked as free to read).
+  - {slug: panenka, name: Panenka, url: 'https://www.panenka.org/feed/', topic: spanish, lang: es, about: football, kind: blog, max_items: 5, weight: 1.2, include: '/(reportajes|pasaportes|miradas|entrevistas)/', exclude: *soft_es}
+  - {slug: relevo, name: Relevo, url: 'https://www.relevo.com/rss/', topic: spanish, lang: es, about: football, kind: news, max_items: 8, weight: 1.0, include: '/futbol/', exclude: &fut_es 'fichaje|\bcede\b|reacci[oó]n|mensaje|viral|redes sociales|futures|alev[ií]n|ficha por|cedid[oa]|cesi[oó]n|renov|renueva|mercado|traspaso|horario|d[oó]nde ver|resumen|goles|alineaci|onces? (probable|titular)|apuesta|pron[oó]stico|sorteo|entradas|^oficial|\b(novia|pareja|boda|hijo|padre|instagram)\b|asesin|muere|detenid'}
+  - {slug: chessbase-es, name: ChessBase en Español, url: 'https://es.chessbase.com/feed', topic: spanish, lang: es, about: chess, kind: blog, max_items: 6, weight: 1.1, exclude: '-live\b|:\s*d[ií]a \d|ChessBase \d|Fritz \d|\boferta|\btienda\b'}
+  - {slug: xataka-ia, name: Xataka IA, url: 'https://www.xataka.com/tag/inteligencia-artificial/rss2.xml', topic: spanish, lang: es, about: ai, kind: blog, max_items: 6, weight: 1.0, exclude: *soft_es}
+  - {slug: hipertextual-ia, name: Hipertextual IA, url: 'https://hipertextual.com/inteligencia-artificial/feed', topic: spanish, lang: es, about: ai, kind: blog, max_items: 5, weight: 0.9, exclude: *soft_es}
+  - {slug: genbeta-ia, name: Genbeta IA, url: 'https://www.genbeta.com/categoria/inteligencia-artificial/rss2.xml', topic: spanish, lang: es, about: ai, kind: blog, max_items: 3, weight: 0.8, exclude: *soft_es}
+  - {slug: gaussianos, name: Gaussianos, url: 'https://www.gaussianos.com/feed/', topic: spanish, lang: es, about: stats, kind: blog, max_items: 4, weight: 1.1, max_age_days: 60, exclude: '\[libro\]|desaf[ií]os? |sorteo'}
+  - {slug: cultura-cientifica-mates, name: Cultura Científica (Matemáticas), url: 'https://culturacientifica.com/tag/matematicas/feed/', topic: spanish, lang: es, about: stats, kind: blog, max_items: 4, weight: 1.1, max_age_days: 45}
+  - {slug: matematicas-cercanas, name: Matemáticas Cercanas, url: 'https://matematicascercanas.com/feed/', topic: spanish, lang: es, about: stats, kind: blog, max_items: 2, weight: 0.8, max_age_days: 45}
+  - {slug: conversation-es, name: The Conversation (Español), url: 'https://theconversation.com/es/articles.atom', topic: spanish, lang: es, kind: blog, max_items: 30, weight: 1.2, exclude: *soft_es}
+  - {slug: sinc-reportajes, name: SINC Reportajes, url: 'https://www.agenciasinc.es/feed/Reportajes', topic: spanish, lang: es, kind: blog, max_items: 8, weight: 1.0, about_from: [stats, ml, ai, tech], exclude: *soft_es}
+  - {slug: sinc-noticias, name: SINC, url: 'https://www.agenciasinc.es/feed/Noticias', topic: spanish, lang: es, kind: blog, max_items: 30, weight: 1.0, about_from: [stats, ml, ai, tech], exclude: *soft_es}
+  - {slug: microsiervos, name: Microsiervos, url: 'https://www.microsiervos.com/index.xml', topic: spanish, lang: es, kind: blog, max_items: 20, weight: 0.8, about_from: [chess, stats, ml, ai, tech], exclude: *soft_es}
+  - {slug: bbc-mundo, name: BBC News Mundo, url: 'https://feeds.bbci.co.uk/mundo/rss.xml', topic: spanish, lang: es, kind: news, max_items: 30, weight: 1.1, about_from: [football, ai, politics], exclude: *soft_es}
+  - {slug: dw-es, name: DW Español, url: 'https://rss.dw.com/rdf/rss-sp-all', topic: spanish, lang: es, kind: news, max_items: 20, weight: 0.8, about_from: [politics], exclude: *soft_es}

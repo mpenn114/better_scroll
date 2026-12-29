@@ -1,0 +1,72 @@
+/* strip: one row, three short lines a match */
+.scores-strip { display: flex; align-items: stretch; height: 72px; border-bottom: 1px solid var(--line); }
+.scores-strip ul { flex: 1; min-width: 0; display: flex; overflow-x: auto; scrollbar-width: none; padding-left: 9px; overscroll-behavior-x: contain; }
+.scores-strip li { flex: none; display: flex; }
+.scores-strip li + li { border-left: 1px solid var(--line); }
+.score-chip { width: 146px; display: flex; flex-direction: column; justify-content: center; gap: 1px; padding: 0 11px; font-size: var(--fs-2); line-height: 18px; }
+.score-chip.cricket { width: 214px; }
+.score-chip:active, .fixture-open:active { background: var(--line); }
+.chip-status { display: flex; align-items: center; gap: 5px; font-size: 11px; line-height: 16px; color: var(--ink-2); white-space: nowrap; margin-bottom: 1px; }
+.chip-status b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.chip-status span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.chip-status.is-live b { color: var(--bad); }
+.chip-status i, .fixture-status i { display: inline-block; width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--bad); }
+.chip-row { display: flex; justify-content: space-between; gap: 8px; white-space: nowrap; }
+.chip-row > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.chip-row b { flex: none; font-weight: 650; font-variant-numeric: tabular-nums; }
+.chip-row small { font-weight: 400; color: var(--ink-2); }
+.scores-all { flex: none; display: flex; align-items: center; gap: 2px; padding: 0 6px 0 10px; border-left: 1px solid var(--line); color: var(--accent); font-size: var(--fs-1); font-weight: 600; line-height: 1.35; }
+
+/* page */
+.scores-page { padding: 0 var(--gut) calc(40px + env(safe-area-inset-bottom)); }
+.scores-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 16px 0 12px; }
+.scores-head h1 { font-size: var(--fs-6); line-height: 1.2; }
+.days { display: flex; align-items: center; margin-inline: calc(-1 * var(--gut)); padding-inline: 4px; border-block: 1px solid var(--line); min-height: 53px; }
+/* the page's own width rule must not squeeze the rows that reach the edges */
+.scores-page > .days { max-width: none; }
+.days .day { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; padding: 6px 2px 4px; font-size: var(--fs-2); color: var(--ink-2); border-bottom: 2px solid transparent; line-height: 1.3; }
+.days .day small { font-size: 11px; font-weight: 400; white-space: nowrap; }
+.days .day[aria-pressed='true'] { color: var(--ink); font-weight: 600; border-color: var(--ink); }
+.day-picked { flex: 1; text-align: center; font: 600 var(--fs-3) var(--serif); }
+.days .text-btn { padding: 0 6px; }
+.scores-note { padding: 10px 0; font-size: var(--fs-2); color: var(--ink-2); border-bottom: 1px solid var(--line); }
+.scores-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 20px; }
+
+.comp { margin-top: 20px; }
+.comp > header { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--ink); }
+.comp h2 { font: 600 var(--fs-1)/1.4 var(--sans); letter-spacing: .08em; text-transform: uppercase; padding-bottom: 6px; }
+.star { flex: none; width: 44px; height: 36px; display: inline-grid; place-items: center; font-size: 18px; color: var(--ink-2); }
+.comp > header .star { margin-right: -12px; }
+.star[aria-pressed='true'] { color: var(--accent); }
+.comp li { border-bottom: 1px solid var(--line); }
+.fixture { display: flex; align-items: stretch; }
+.fixture-open { flex: 1; min-width: 0; display: flex; gap: 10px; padding: 10px 0; min-height: 64px; text-align: left; }
+.fixture-status { flex: none; width: 56px; display: flex; flex-direction: column; font-size: var(--fs-1); color: var(--ink-2); font-variant-numeric: tabular-nums; line-height: 20px; }
+.fixture-status b { display: flex; align-items: center; gap: 4px; font-weight: 600; overflow-wrap: anywhere; }
+.fixture.is-live .fixture-status b { color: var(--bad); }
+.fixture.is-off .fixture-status b { font-size: 10px; line-height: 14px; padding-top: 3px; }
+.fixture-status small { font-size: 11px; line-height: 16px; }
+.fixture-body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.fixture-meta { font-size: var(--fs-1); color: var(--ink-2); margin-bottom: 2px; line-height: 20px; }
+.side { display: flex; align-items: baseline; gap: 8px; font-size: var(--fs-3); line-height: 1.5; }
+.side-name { flex: 1; min-width: 0; }
+.side-name i { font-style: normal; color: var(--accent); }
+.side b { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.side small { font-size: var(--fs-1); font-weight: 400; color: var(--ink-2); white-space: nowrap; }
+.fixture-note { font: italic 400 var(--fs-2)/1.4 var(--serif); margin-top: 4px; }
+.scorers { font-size: var(--fs-1); color: var(--ink-2); line-height: 1.45; margin-top: 3px; }
+.scorers em { font-style: normal; font-weight: 600; }
+.star-mode { margin-left: auto; white-space: nowrap; }
+.scores-head .seg button { padding: 0 9px; }
+.team-picks button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 46px; font-size: var(--fs-3); text-align: left; }
+.team-picks span { flex: none; width: 20px; font-size: 18px; color: var(--ink-2); }
+.team-picks button[aria-pressed='true'] span { color: var(--accent); }
+.star-help { padding-top: 10px; font-size: var(--fs-2); color: var(--ink-2); }
+
+.scores-foot { margin-top: 24px; font-size: var(--fs-1); color: var(--ink-2); }
+.scores-foot p { margin-top: 8px; }
+.star-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.star-list button { min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 99px; font-size: var(--fs-2); color: var(--ink); }
+
+/* Nothing on today, or the scores cannot be reached: the way in stays. */
+.scores-quiet { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; padding: 0 16px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink-2); font: 500 13px var(--sans); }

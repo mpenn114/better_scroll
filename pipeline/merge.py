@@ -3,9 +3,11 @@ import json
 import logging
 import math
 from datetime import datetime, timedelta
+from itertools import zip_longest
 from pathlib import Path
 
-from .dedupe import outlet
+from .about import story_names
+from .dedupe import outlet, title_tokens
 from .parse import LIFETIME_DAYS
 from .text import canonical_url, in_language, parse_iso
 
@@ -17,6 +19,12 @@ TOPIC_FLOORS = {"football": 40, "cricket": 30, "chess": 30, "ai": 60, "tech": 40
 UKPOL_SHARE, OUTLET_CAP = 0.5, 8
 # Most Spanish items per outlet, so that the most prolific one does not fill the topic.
 SPANISH_OUTLET_CAP = 8
+# Spanish places per interest (the subjects are the items' `about`). Unfilled places go to the other
+# interests in this order; politics never takes more than its own share.
+SPANISH_QUOTAS = {"football": 8, "ai": 8, "stats": 5, "chess": 3, "politics": 4}
+_SPANISH_GROUP = {"tech": "ai", "ml": "ai"}
+# Football analytics papers are scarce, so they are kept much longer than other papers, outside the topic caps.
+FOOTBALL_PAPER_DAYS, FOOTBALL_PAPER_CAP = 180, 45
 REQUIRED = ("id", "url", "title", "summary", "source", "sourceName", "topic", "kind", "publishedAt", "buzz")
 log = logging.getLogger("pipeline")
 
@@ -52,9 +60,15 @@ def seen_date(item: dict) -> str:
     return (item.get("firstSeen") if item["kind"] == "paper" else None) or item["publishedAt"]
 
 
+def is_football_paper(item: dict) -> bool:
+    return item["kind"] == "paper" and item.get("about") == "football"
+
+
 def retain(items: list[dict], sources: dict[str, dict], now: datetime) -> list[dict]:
     """Drop expired items and items from sources no longer configured."""
     def alive(it):
+        if is_football_paper(it):
+            return parse_iso(seen_date(it)) >= now - timedelta(days=FOOTBALL_PAPER_DAYS)
         life = LIFETIME_DAYS[it["kind"]]
         if parse_iso(seen_date(it)) >= now - timedelta(days=life):
             return True
@@ -92,18 +106,61 @@ def balance_politics(ranked: list[dict], sources: dict[str, dict]) -> list[dict]
 
 
 def balance_spanish(ranked: list[dict], sources: dict[str, dict]) -> list[dict]:
-    outlets: dict[str, int] = {}
-    out = []
+    """A set number per interest, taking the outlets of each in turn, and one place per political story."""
+    groups: dict[str, dict[str, list]] = {g: {} for g in SPANISH_QUOTAS}
+    stories: set[str] = set()
     for it in ranked:
-        name = outlet(sources[it["source"]]["name"])
-        if outlets.get(name, 0) < SPANISH_OUTLET_CAP:
-            outlets[name] = outlets.get(name, 0) + 1
+        group = _SPANISH_GROUP.get(it.get("about"), it.get("about"))
+        if group not in groups:
+            continue
+        if group == "politics":
+            names = story_names(it["title"])
+            if names & stories:
+                continue
+            stories |= names
+        groups[group].setdefault(outlet(sources[it["source"]]["name"]), []).append(it)
+    queues = {g: [it for turn in zip_longest(*by.values()) for it in turn if it] for g, by in groups.items()}
+    taken = {g: 0 for g in queues}
+    outlets: dict[str, int] = {}
+    out: list[dict] = []
+
+    def take(group: str) -> bool:
+        queue = queues[group]
+        while taken[group] < len(queue):
+            it = queue[taken[group]]
+            taken[group] += 1
+            name = outlet(sources[it["source"]]["name"])
+            if outlets.get(name, 0) < SPANISH_OUTLET_CAP:
+                outlets[name] = outlets.get(name, 0) + 1
+                out.append(it)
+                return True
+        return False
+
+    for group, quota in SPANISH_QUOTAS.items():
+        for _ in range(quota):
+            take(group)
+    spare = [g for g in SPANISH_QUOTAS if g != "politics"]
+    while len(out) < TOPIC_CAPS["spanish"] and spare:
+        spare = [g for g in spare if len(out) < TOPIC_CAPS["spanish"] and take(g)]
+    return out
+
+
+def football_papers(items: list[dict]) -> list[dict]:
+    """The newest ones. A journal article that is also on arXiv is dropped for the open preprint."""
+    out: list[dict] = []
+    titles: list[set] = []
+    for it in sorted(filter(is_football_paper, items), key=lambda i: ("arxiv.org" not in i["url"], i["id"])):
+        t = title_tokens(it["title"])
+        if not any(len(t & u) >= 0.8 * len(t | u) for u in titles):
             out.append(it)
-    return out[: TOPIC_CAPS["spanish"]]
+            titles.append(t)
+    return sorted(out, key=lambda i: (seen_date(i), i["id"]), reverse=True)[:FOOTBALL_PAPER_CAP]
 
 
 def select(items: list[dict], sources: dict[str, dict], now: datetime, limit: int = MAX_ITEMS) -> list[dict]:
     ranked = sorted(items, key=lambda i: (-priority(i, sources[i["source"]]["weight"], now), i["id"]))
+    football = football_papers(ranked)
+    ranked = [i for i in ranked if not is_football_paper(i)]
     per_source: dict[str, int] = {}
     pools: dict[str, list] = {t: [] for t in TOPIC_CAPS}
     for it in ranked:
@@ -115,7 +172,7 @@ def select(items: list[dict], sources: dict[str, dict], now: datetime, limit: in
         [it for it in ranked if it["topic"] == "politics"
          and it["source"] in sources], sources)
     pools["spanish"] = balance_spanish([it for it in ranked if it["topic"] == "spanish"], sources)
-    chosen = [it for t, pool in pools.items() for it in pool[: TOPIC_FLOORS[t]]]
+    chosen = football + [it for t, pool in pools.items() for it in pool[: TOPIC_FLOORS[t]]]
     rest = [it for t, pool in pools.items() for it in pool[TOPIC_FLOORS[t]:]]
     rest.sort(key=lambda i: (-priority(i, sources[i["source"]]["weight"], now), i["id"]))
     chosen += rest[: max(0, limit - len(chosen))]

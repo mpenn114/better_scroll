@@ -141,7 +141,7 @@ export function App() {
   return (
     <div className={locked ? 'app gated' : 'app'}>
       <div className="screens">
-        {screen('feed', '', <FeedScreen gameStatus={gameStatus} onGame={(id) => { setGame(id); setTab('play'); }}
+        {screen('feed', '', <FeedScreen active={tab === 'feed'} gameStatus={gameStatus} onGame={(id) => { setGame(id); setTab('play'); }}
           onLesson={(courseId, lessonId) => { setLearn({ courseId, lessonId }); setTab('learn'); }}
           onSpanish={() => { setLearn({ spanish: true }); setTab('learn'); }} />)}
         {screen('learn', '', <Suspense fallback={loading}><LearnScreen active={tab === 'learn'} route={learn} onRoute={setLearn} /></Suspense>)}

@@ -4,6 +4,7 @@ import { Motif } from '../games/art';
 import { ago, TOPIC_NAMES, topicColour } from '../lib/format';
 import { Markdown, MathText } from '../lib/Markdown';
 import { openInApp } from '../lib/open';
+import { aboutOf } from '../lib/recommender';
 import { arxivId, downvote, openItem, mute, record, toggleLike, toggleSave, undoDownvote } from '../lib/store';
 import type { FeedItem, GameId, Topic } from '../lib/types';
 import type { GameStatus, Teaser } from './compose';
@@ -11,10 +12,12 @@ import { shareItem } from './share';
 
 export type Variant = 'lead' | 'story' | 'compact' | 'paper';
 
-export function Kicker({ topic, children }: { topic: Topic; children?: ReactNode }) {
+export function Kicker({ topic, about, children }: { topic: Topic; about?: Topic | null; children?: ReactNode }) {
   return (
     <p className="kicker">
-      <b style={{ color: topicColour(topic) }}><i className="marker" style={{ background: topicColour(topic) }} />{TOPIC_NAMES[topic]}</b>
+      <b style={{ color: topicColour(topic) }}>
+        <i className="marker" style={{ background: topicColour(topic) }} />{TOPIC_NAMES[topic]}{about && ` · ${TOPIC_NAMES[about]}`}
+      </b>
       {children && <span>{children}</span>}
     </p>
   );
@@ -54,7 +57,7 @@ export const ItemCard = memo(function ItemCard({ item, variant, liked, saved, do
   // full width; the rest is in the overflow sheet.
   const tight = variant === 'compact' && !!onMore;
   const kicker = (
-    <Kicker topic={item.topic}>
+    <Kicker topic={item.topic} about={aboutOf(item)}>
       {item.sourceName} · <time dateTime={item.publishedAt}>{ago(item.publishedAt)}</time>
       {paper && item.url.includes('arxiv.org') && ' · Preprint'}
     </Kicker>
@@ -146,9 +149,9 @@ export function CourseCard({ teaser, onOpen }: { teaser: Teaser; onOpen: () => v
 }
 
 const BLURB: Record<GameId, string> = {
-  crowns: 'One crown in every row, column and region.',
-  duo: 'Three of each shape, never three in a row.',
-  trail: 'One path through every square, in order.',
+  challenge: 'Three maths problems, rising in difficulty.',
+  code: 'Two quick Python puzzles.',
+  target: 'Six numbers, one target.',
   lineup: 'Name a side from a big match, starters and subs.',
   chess: 'Find the best line.',
   posterior: 'How well calibrated are you today?',

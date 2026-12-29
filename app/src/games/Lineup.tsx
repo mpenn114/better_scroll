@@ -11,21 +11,6 @@ const NEXT = ['Nationality', 'Career history', 'Initials', 'Reveal player'];
 const COST = ['worth 7 if found after', 'worth 5 if found after', 'worth 2 if found after', 'scores nothing'];
 const keep = (e: PointerEvent) => e.preventDefault(); // taps must not close the keyboard
 
-/** Visible viewport, which shrinks when the on-screen keyboard is up. */
-function useViewport() {
-  const read = () => ({ h: window.visualViewport?.height ?? window.innerHeight, top: window.visualViewport?.offsetTop ?? 0 });
-  const [v, set] = useState(read);
-  useEffect(() => {
-    const on = () => set(read());
-    const vv = window.visualViewport;
-    vv?.addEventListener('resize', on);
-    vv?.addEventListener('scroll', on);
-    window.addEventListener('resize', on);
-    return () => { vv?.removeEventListener('resize', on); vv?.removeEventListener('scroll', on); window.removeEventListener('resize', on); };
-  }, []);
-  return v;
-}
-
 function Career({ career }: { career: LineupPlayer['career'] }) {
   return (
     <ol className="g-career">
@@ -39,45 +24,49 @@ export default function Lineup({ puzzle: p, date, storeKey, onBack }: GameProps<
   const depth = L.rows(p.players);
   const g = useGame<L.LineupState>(`${storeKey}|${p.matchId}`, () => ({ found: [], level: Array(n).fill(0), wrong: 0 }));
   const s = g.rec.data, done = g.rec.done;
-  const [text, setText] = useState('');
-  const [note, setNote] = useState<{ tone: 'good' | 'warn'; text: string } | null>(null);
+  const [note, setNote] = useState<{ tone: 'good' | 'warn'; text: string; n: number } | null>(null);
   const [open, setOpen] = useState<number | null>(null);
-  const [focus, setFocus] = useState(false);
   const [sure, setSure] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  const vv = useViewport();
-  // the keyboard was dismissed (Android back) without the input losing focus: leave the docked layout
-  const lastHeight = useRef(vv.h);
+  const form = useRef<HTMLFormElement>(null);
+  // When the keyboard resizes the page, bring the box to the top so the pitch shows under it.
+  // Only ever scrolls: the size can bounce during the keyboard animation, so never blur on it.
   useEffect(() => {
-    if (vv.h - lastHeight.current > 120) input.current?.blur();
-    lastHeight.current = vv.h;
-  }, [vv.h]);
-  const docked = !done && (focus || vv.h < 500);
+    const on = () => { if (document.activeElement === input.current) form.current?.scrollIntoView({ block: 'start' }); };
+    window.addEventListener('resize', on);
+    window.visualViewport?.addEventListener('resize', on);
+    return () => { window.removeEventListener('resize', on); window.visualViewport?.removeEventListener('resize', on); };
+  }, []);
   const team = p.side === 'home' ? p.home : p.away;
   const knownCount = p.players.filter((_, i) => L.known(s, i)).length;
 
   const put = (next: L.LineupState, extra: { revealed?: boolean } = {}) =>
     g.commit({ data: next, hints: L.hintsUsed(next), ...extra, ...(L.isComplete(next, n) || extra.revealed ? { done: true } : {}) });
 
+  const say = (tone: 'good' | 'warn', text: string) => setNote((last) => ({ tone, text, n: (last?.n ?? 0) + 1 }));
+
+  // The box is uncontrolled: rewriting its value while the keyboard is composing a word can lose letters.
   function submit(e: FormEvent) {
     e.preventDefault();
-    if (!text.trim() || done) return;
+    const box = input.current;
+    const text = box?.value.trim();
+    if (!box || !text || done) return;
     const cur = g.current().data;
     const r = L.guess(text, p.players, new Set(p.players.map((_, i) => i).filter((i) => L.known(cur, i))));
     if (r.kind === 'found') {
       put({ ...cur, found: [...cur.found, r.index] });
-      setNote({ tone: 'good', text: `${p.players[r.index].name} is in.` });
-      setText('');
+      say('good', `${p.players[r.index].name} is in.`);
+      box.value = '';
       if (open === r.index) setOpen(null);
     } else if (r.kind === 'already') {
-      setNote({ tone: 'warn', text: `${p.players[r.index].name} is already on the sheet.` });
-      setText('');
+      say('warn', `${p.players[r.index].name} is already on the sheet.`);
+      box.value = '';
     } else if (r.kind === 'ambiguous') {
-      setNote({ tone: 'warn', text: 'More than one player by that name. Add a first name or initial.' });
+      say('warn', 'More than one player by that name. Add a first name or initial.');
     } else {
       put({ ...cur, wrong: cur.wrong + 1 });
-      setNote({ tone: 'warn', text: `No ${text.trim()} on this team sheet.` });
-      input.current?.select();
+      say('warn', `No ${text} on this team sheet.`);
+      box.select();
     }
   }
   function buy(i: number) {
@@ -146,12 +135,19 @@ export default function Lineup({ puzzle: p, date, storeKey, onBack }: GameProps<
         <p className="g-venue">{longDate(p.date)} {p.date.slice(0, 4)}{p.venue ? ` · ${p.venue}` : ''}</p>
         <p className="g-ask">Name the <strong>{team}</strong> side{p.formation ? ` (${p.formation})` : ''}</p>
       </section>
-      <div className={`g-match ${docked ? 'docked' : ''} ${vv.h < 500 ? 'short' : ''}`} style={docked ? { height: vv.h, top: vv.top } : undefined}>
-        {docked && (
-          <header className="g-strip">
-            <span>{team} · <b>{p.score}</b> v {p.side === 'home' ? p.away : p.home}</span>
-            <button type="button" onClick={() => { input.current?.blur(); setFocus(false); }}>Done</button>
-          </header>
+      <div className="g-match">
+        {!done && (
+          <form className="g-guess" ref={form} onSubmit={submit}>
+            <div className="g-entry">
+              <input ref={input} type="text" placeholder="Name a player" aria-label="Name a player"
+                autoComplete="off" autoCorrect="off" spellCheck={false} autoCapitalize="words" enterKeyHint="go" />
+              <button type="submit" className="g-btn primary" onPointerDown={keep}>Guess</button>
+            </div>
+            <p className={`g-note ${note?.tone ?? ''}`} aria-live="polite">
+              <span key={note?.n ?? 0}>{note?.text ?? 'Surnames are enough. Tap a shirt for hints.'}</span>
+              <span>{knownCount}/{n}{s.wrong ? ` · ${s.wrong} wrong` : ''}</span>
+            </p>
+          </form>
         )}
         <div className="g-pitch" role="group" aria-label={`${team} starting eleven`}>
           <svg viewBox="0 0 100 130" preserveAspectRatio="none" aria-hidden="true">
@@ -166,23 +162,7 @@ export default function Lineup({ puzzle: p, date, storeKey, onBack }: GameProps<
             <div>{subs.map(([pl, i]) => <div key={i} className="g-sub">{shirt(i)}<em>{pl.minuteOn !== undefined ? `${pl.minuteOn}'` : ''}</em></div>)}</div>
           </div>
         )}
-        <div className="g-dock">
-          {panel}
-          {!done && (
-            <form onSubmit={submit}>
-              <p className={`g-note ${note?.tone ?? ''}`} aria-live="polite">
-                <span>{note?.text ?? 'Surnames are enough. Tap a shirt for hints.'}</span>
-                <span>{knownCount}/{n}{s.wrong ? ` · ${s.wrong} wrong` : ''}</span>
-              </p>
-              <div className="g-entry">
-                <input ref={input} type="text" value={text} placeholder="Name a player" aria-label="Name a player"
-                  autoComplete="off" autoCorrect="off" spellCheck={false} autoCapitalize="words" enterKeyHint="go"
-                  onChange={(e) => setText(e.target.value)} onFocus={() => setFocus(true)} onBlur={() => setFocus(false)} />
-                <button type="submit" className="g-btn primary" onPointerDown={keep}>Guess</button>
-              </div>
-            </form>
-          )}
-        </div>
+        {panel}
       </div>
       {!done && (
         <div className="g-actions">

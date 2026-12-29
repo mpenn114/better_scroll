@@ -14,7 +14,7 @@ import './spanish.css';
 const GRADES: [Grade, string][] = [[1, 'Again'], [2, 'Hard'], [3, 'Good'], [4, 'Easy']];
 
 export function SpanishScreen({ active, onBack }: { active: boolean; onBack: () => void }) {
-  const { spanish, feed, liked, saved, hidden } = useStore();
+  const { spanish, feed, liked, saved, hidden, model } = useStore();
   const [queue, setQueue] = useState<string[] | null>(null);
   const [query, setQuery] = useState('');
   const [looking, setLooking] = useState('');
@@ -23,7 +23,7 @@ export function SpanishScreen({ active, onBack }: { active: boolean; onBack: () 
   const due = dueWords(spanish);
   const words = Object.values(spanish.words).sort((a, b) => b.added - a.added);
   const articles = (feed?.items ?? [])
-    .filter((i) => i.topic === 'spanish' && !hidden[i.id])
+    .filter((i) => i.topic === 'spanish' && !hidden[i.id] && !(i.about && model.levels[i.about] === 'none'))
     .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
     .slice(0, 6);
 

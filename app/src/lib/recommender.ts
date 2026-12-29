@@ -5,6 +5,9 @@
  *   'b'        intercept (1)
  *   'e:<i>'    item embedding, unit vector
  *   't:<topic>', 's:<source>'  one-hot
+ *   't:<about>'  the second interest of an item (a Spanish article's subject; 'football' for a football
+ *                analytics paper), so that its level and what was learned about it apply too. The key is
+ *                the topic's own, so saved models need no migration.
  * P(y = 1 | x, theta) = sigma(x' theta). Priors are independent with a variance per block
  * (PRIOR_VAR). New keys enter at the prior, uncorrelated with everything else.
  *
@@ -37,6 +40,7 @@
  * RANKING. One theta ~ N(m, S) per refresh (Cholesky with jitter). Utility = x'theta
  * - ln 2 * age / topicHalfLife + BUZZ * buzz. Items are then chosen greedily (MMR on
  * embedding cosine) under soft topic quotas; politics and current affairs has a soft floor by level and a cap of 18%.
+ * Papers are held to roughly 20 to 35% of a session and, of those, football analytics papers between a quarter and 40%; Spanish picks vary their subject.
  */
 import { TOPIC_LONG } from './format';
 import type { FeedItem, Topic } from './types';
@@ -58,6 +62,23 @@ export const RECENCY_HALF_LIFE: Record<Topic, number> = {
   football: 1, cricket: 1.5, politics: 1, chess: 3, ai: 2, tech: 2, stats: 7, ml: 7, spanish: 3,
 };
 const BUZZ = 0.8;
+// Football analytics papers: their share of the papers shown, while there are unseen ones.
+export const FOOTBALL_PAPERS = { floor: 0.25, cap: 0.4 };
+// Papers of all sorts, as a share of the session: one posterior draw could otherwise fill or empty it of them.
+export const PAPERS = { floor: 0.2, cap: 0.35 };
+export const isFootballPaper = (item: FeedItem) => item.kind === 'paper' && item.about === 'football';
+/** The second interest of an item, if it has one this version knows. */
+export const aboutOf = (item: FeedItem): Topic | null =>
+  item.about && item.about !== item.topic && TOPICS.includes(item.about) ? item.about : null;
+// How much the second interest's own weight counts: it is what a Spanish article is chosen for.
+const aboutWeight = (item: FeedItem) => (item.topic === 'spanish' ? 1 : 0.5);
+/** Days for recency to halve. Football papers are few and kept for months; so are slow Spanish subjects. */
+export function recencyHalfLife(item: FeedItem): number {
+  if (isFootballPaper(item)) return 60;
+  const about = aboutOf(item);
+  if (item.topic === 'spanish' && (about === 'stats' || about === 'chess')) return 10;
+  return RECENCY_HALF_LIFE[item.topic];
+}
 const MMR = 1.2;
 export const POLITICS_CAP = 0.18; // politics and current affairs
 // Soft floor on its share, so that 'some' means roughly 6 to 8 stories in a 60-card session.
@@ -181,6 +202,8 @@ export function embedding(item: FeedItem): Float64Array | null {
 
 export function features(item: FeedItem): Features {
   const x: Features = [['b', 1], [`t:${item.topic}`, 1], [`s:${item.source}`, 1]];
+  const about = aboutOf(item);
+  if (about) x.push([`t:${about}`, aboutWeight(item)]);
   embedding(item)?.forEach((v, i) => {
     if (v !== 0) x.push([`e:${i}`, v]);
   });
@@ -413,7 +436,7 @@ const ageDays = (item: FeedItem, now: number) =>
 export function utility(item: FeedItem, theta: Theta, now: number): number {
   let z = 0;
   for (const [k, v] of features(item)) z += v * (theta.get(k) ?? 0);
-  return z - (Math.LN2 * ageDays(item, now)) / RECENCY_HALF_LIFE[item.topic] + BUZZ * item.buzz;
+  return z - (Math.LN2 * ageDays(item, now)) / recencyHalfLife(item) + BUZZ * item.buzz;
 }
 
 const dot = (a: Float64Array, b: Float64Array) => {
@@ -440,10 +463,21 @@ export function rank(items: FeedItem[], theta: Theta, opts: RankOptions = {}): F
   const total = present.reduce((s, t) => s + weight[levels[t]], 0);
   const count: Partial<Record<Topic, number>> = {};
   const out: FeedItem[] = [];
+  const shareFootball = quotas && levels.football !== 'none' && levels.stats !== 'none';
+  let papers = 0;
+  let footballPapers = 0;
+  const subjects = [...new Set(items.filter((i) => i.topic === 'spanish').map((i) => i.about ?? i.topic))];
+  const spanish: Partial<Record<Topic, number>> = {}; // Spanish picks by subject
   while (out.length < Math.min(mmrDepth, pool.length)) {
     const k = out.length + 1;
     let best: (typeof pool)[number] | undefined;
     let bestScore = -Infinity;
+    // The best paper of each sort, to swap in when the football share is off.
+    let football: typeof best;
+    let other: typeof best;
+    let footballScore = -Infinity;
+    let otherScore = -Infinity;
+    const least = Math.min(...subjects.map((s) => spanish[s] ?? 0));
     for (const c of pool) {
       if (c.used) continue;
       let score = c.u - MMR * Math.max(0, c.sim);
@@ -455,6 +489,16 @@ export function rank(items: FeedItem[], theta: Theta, opts: RankOptions = {}): F
         const target = band ? band.cap(levels[t]) : Math.min(1, (1.5 * weight[levels[t]]) / total);
         score -= 4 * Math.max(0, next / Math.max(k, 5) - target);
         if (band && next <= Math.round(band.floor[levels[t]] * k)) score += 6;
+        if (t === 'spanish') score -= Math.min(4, 2 * ((spanish[c.item.about ?? t] ?? 0) - least));
+      }
+      if (c.item.kind === 'paper') {
+        if (quotas) {
+          score -= 20 * Math.max(0, (papers + 1) / Math.max(k, 5) - PAPERS.cap);
+          if (papers + 1 <= Math.round(PAPERS.floor * k)) score += 5; // below the floors of whole topics
+        }
+        if (isFootballPaper(c.item)) {
+          if (score > footballScore) [football, footballScore] = [c, score];
+        } else if (score > otherScore) [other, otherScore] = [c, score];
       }
       if (score > bestScore) {
         best = c;
@@ -462,6 +506,19 @@ export function rank(items: FeedItem[], theta: Theta, opts: RankOptions = {}): F
       }
     }
     if (!best) break; // only capped items remain
+    if (shareFootball && best.item.kind === 'paper') {
+      if (!isFootballPaper(best.item)) {
+        if (football && footballPapers < Math.round(FOOTBALL_PAPERS.floor * (papers + 1))) best = football;
+      } else if (other && footballPapers + 1 > Math.max(1, Math.floor(FOOTBALL_PAPERS.cap * (papers + 1)))) best = other;
+    }
+    if (best.item.kind === 'paper') {
+      papers++;
+      if (isFootballPaper(best.item)) footballPapers++;
+    }
+    if (best.item.topic === 'spanish') {
+      const s = best.item.about ?? 'spanish';
+      spanish[s] = (spanish[s] ?? 0) + 1;
+    }
     best.used = true;
     out.push(best.item);
     count[best.item.topic] = (count[best.item.topic] ?? 0) + 1;
@@ -504,10 +561,10 @@ export function explain(m: Model, item: FeedItem, now = Date.now()): Reason[] {
   const x = features(item);
   const group = (label: string, p: string) => ({ label, ...functional(m, x.filter(([k]) => k.startsWith(p))) });
   const parts: Reason[] = [
-    group(`Topic: ${TOPIC_LONG[item.topic]}`, 't:'),
+    group(`Topic: ${TOPIC_LONG[item.topic]}${aboutOf(item) ? ` and ${TOPIC_LONG[aboutOf(item)!]}` : ''}`, 't:'),
     group(`Source: ${item.sourceName}`, 's:'),
     ...(item.emb ? [group('Content: similarity to things you liked or passed over', 'e:')] : []),
-    { label: 'Recency', mean: (-Math.LN2 * ageDays(item, now)) / RECENCY_HALF_LIFE[item.topic] },
+    { label: 'Recency', mean: (-Math.LN2 * ageDays(item, now)) / recencyHalfLife(item) },
     { label: 'Buzz: how widely it is covered', mean: BUZZ * item.buzz },
   ];
   return parts.sort((a, b) => Math.abs(b.mean) - Math.abs(a.mean));

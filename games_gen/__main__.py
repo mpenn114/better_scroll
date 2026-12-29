@@ -4,9 +4,9 @@ import json
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import chess_daily, crowns, duo, lineup, posterior, trail
+from . import challenge, chess_daily, code, lineup, posterior, target
 
-GAMES = {"crowns": crowns.generate, "duo": duo.generate, "trail": trail.generate,
+GAMES = {"challenge": challenge.generate, "code": code.generate, "target": target.generate,
          "lineup": lineup.generate, "chess": chess_daily.generate, "posterior": posterior.generate}
 
 

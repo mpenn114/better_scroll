@@ -6,6 +6,7 @@ from datetime import datetime, timedelta, timezone
 
 import feedparser
 
+from .about import football_paper
 from .text import canonical_url, clean, in_language, item_id, iso, truncate
 
 LIFETIME_DAYS = {"news": 4, "discussion": 4, "blog": 21, "paper": 21}
@@ -97,7 +98,7 @@ def parse_feed(content: bytes, src: dict, config: dict, now: datetime) -> tuple[
         summary = truncate(clean(raw))
         hay = f"{title} {summary} {url}"
         shared = "global_exclude_es" if src.get("lang") == "es" else "global_exclude"
-        excluded = [p for p in (src.get("exclude"), config.get(shared) if src["kind"] == "news" else None) if p]
+        excluded = [p for p in (src.get("exclude"), config.get(shared) if src["kind"] == "news" or shared.endswith("_es") else None) if p]
         tags = [t.get("term", "") for t in e.get("tags", [])] if src["kind"] == "news" else []
         if any(re.search(p, x, re.I) for p in excluded for x in (title, url)) \
                 or any(t in ("Letters", "Cartoons", "Crosswords", "Betting") for t in tags):
@@ -139,6 +140,14 @@ def _parse_arxiv(feed, src, config, now) -> list[dict]:
         published = checked_date(_entry_date({"published_parsed": e.get("published_parsed")}), now, "paper", src.get("max_age_days"))
         if not url or not title or not published:
             continue
+        if src.get("football_only"):
+            category = e.get("arxiv_primary_category", {}).get("term", "")
+            if football_paper(title, abstract, category):
+                item = make_item(src, url=url, title=title, summary=abstract, published=published, authors=_authors(e))
+                if category.startswith("cs.") or category == "stat.ML":
+                    item["topic"] = "ml"
+                scored.append((0, item))  # no relevance score: the newest are kept
+            continue
         cfg = config["relevance"]
         if src.get("bayes_share"):
             cfg = {"keywords": {**cfg["keywords"], **config["theory_keywords"]}}
@@ -172,6 +181,8 @@ def parse_crossref(data: dict, src: dict, config: dict, now: datetime) -> tuple[
             continue
         abstract = re.sub(r"^Abstract\s*", "", clean(w.get("abstract", "").replace("jats:", "")))
         authors = [" ".join(filter(None, [a.get("given"), a.get("family")])) for a in w.get("author", [])][:12]
-        scored.append((relevance(title, abstract, config["relevance"]),
+        if src.get("football_only") and not football_paper(title, abstract):
+            continue
+        scored.append((0 if src.get("football_only") else relevance(title, abstract, config["relevance"]),
                        make_item(src, url=url, title=title, summary=abstract, published=published, authors=authors)))
     return len(works), _finish_papers(scored, src)

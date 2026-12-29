@@ -9,6 +9,7 @@ import { dateKey, isLocked, readingDay, type ReadEntry } from './gate';
 import { creditNivResult, isNivResult } from './niv';
 import { openInApp, takePending, type Result } from './open';
 import type { Entry } from '../spanish/dict';
+import type { Star } from '../scores/model';
 import type { Grade } from '../spanish/srs';
 import * as W from '../spanish/words';
 import { applyResult, emptyReading, formatOf, noteOpen, type Reading } from './reading';
@@ -16,7 +17,7 @@ import { addReading, count, flushUsage, KEEP_DAYS, pauseUsage, resumeUsage } fro
 import type { FeedItem } from './types';
 
 export type Theme = 'system' | 'light' | 'dark';
-export interface Settings { onboarded: boolean; levels: R.Levels; theme: Theme; muted: { id: string; name: string }[]; dataUrl: string; gate: boolean }
+export interface Settings { onboarded: boolean; levels: R.Levels; theme: Theme; muted: { id: string; name: string }[]; dataUrl: string; gate: boolean; stars: Star[] }
 export interface Saved { item: FeedItem; t: number }
 export interface LessonProgress { done?: boolean; scroll?: number; quiz?: Record<number, number> }
 
@@ -40,7 +41,7 @@ export interface State {
   spanish: W.Spanish; // saved words and their reviews
 }
 
-const defaults = (): Settings => ({ onboarded: false, levels: R.DEFAULT_LEVELS, theme: 'system', muted: [], dataUrl: DEFAULT_DATA_URL, gate: true });
+const defaults = (): Settings => ({ onboarded: false, levels: R.DEFAULT_LEVELS, theme: 'system', muted: [], dataUrl: DEFAULT_DATA_URL, gate: true, stars: [] });
 
 let state: State = {
   ready: false, settings: defaults(), model: R.createModel(), liked: {}, saved: {}, hidden: {}, seen: {},
@@ -70,7 +71,8 @@ export function set(patch: Partial<State>): void {
 export const get = () => state;
 export const useStore = () => useSyncExternalStore((l) => (listeners.add(l), () => listeners.delete(l)), get);
 
-const prune = (r: Record<string, number>, days = 45) =>
+const SEEN_DAYS = 45;
+const prune = (r: Record<string, number>, days = SEEN_DAYS) =>
   Object.fromEntries(Object.entries(r).filter(([, t]) => Date.now() - t < days * 86_400_000));
 
 export async function init(): Promise<void> {
@@ -81,6 +83,7 @@ export async function init(): Promise<void> {
   ]);
   const reading = { ...emptyReading(), ...(await getJSON<Partial<Reading>>('reading', {})) };
   const s = { ...defaults(), ...settings, levels: R.fillLevels(settings.levels) };
+  if (!Array.isArray(s.stars)) s.stars = [];
   const spanish = { ...W.emptySpanish(), ...(await getJSON<Partial<W.Spanish>>('spanish', {})) };
   const stored = R.deserialise(rawModel);
   const model = stored ? R.forget(stored) : R.createModel(s.levels);
@@ -193,7 +196,9 @@ export function undoDownvote(item: FeedItem) {
 export function markSeen(item: FeedItem) {
   if (state.seen[item.id]) return;
   count('seen', item.topic);
-  set({ seen: { ...state.seen, [item.id]: Date.now() } });
+  // Football papers stay in the feed for 180 days, far longer than `seen` is kept: date the mark ahead.
+  const ahead = R.isFootballPaper(item) ? (200 - SEEN_DAYS) * 86_400_000 : 0;
+  set({ seen: { ...state.seen, [item.id]: Date.now() + ahead } });
 }
 export function setSettings(patch: Partial<Settings>) {
   set({ settings: { ...state.settings, ...patch } });
@@ -324,7 +329,7 @@ export function checkBackup(x: unknown): string | null {
   if (s?.levels && !R.TOPICS.every((t) => ['none', 'some', 'lots'].includes(s.levels![t]) || (t === 'spanish' && s.levels![t] === undefined))) return 'The backup has damaged topic levels.';
   const words = (d.spanish as Partial<W.Spanish> | undefined)?.words;
   if (words && !Object.values(words).every((w) => w?.id && w.lemma !== undefined && w.gloss)) return 'The backup has damaged saved words.';
-  if (s?.muted && !Array.isArray(s.muted)) return 'The backup has damaged settings.';
+  if ((s?.muted && !Array.isArray(s.muted)) || (s?.stars && !(Array.isArray(s.stars) && s.stars.every((x) => typeof x?.id === 'string')))) return 'The backup has damaged settings.';
   if (d.saved && !Object.values(d.saved as State['saved']).every((v) => v?.item?.id && v.item.title && v.item.url && R.TOPICS.includes(v.item.topic)))
     return 'The backup has damaged saved items.';
   return null;

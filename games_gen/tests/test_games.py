@@ -7,25 +7,37 @@ from pathlib import Path
 
 import pytest
 
-from games_gen import __main__ as cli, chess_daily, crowns, duo, lineup, posterior, trail, validate
+from games_gen import __main__ as cli, chess_daily, lineup, posterior, target, validate
 
 ROOT = Path(__file__).resolve().parents[2]
 DATES = [(dt.date(2027, 1, 1) + dt.timedelta(i)).isoformat() for i in range(60)]
 
 
 @pytest.mark.parametrize("module,check", [
-    (crowns, validate.crowns), (duo, validate.duo), (lineup, validate.lineup_puzzle),
-    (trail, validate.trail), (chess_daily, validate.chess_puzzle)])
+    (lineup, validate.lineup_puzzle), (chess_daily, validate.chess_puzzle)])
 def test_sixty_days(module, check):
     for date in DATES:
         check(module.generate(date), date)
 
 
-def test_duo_solvable_by_deduction():
-    for date in DATES[:14]:
-        p = duo.generate(date)
-        edges = [(e["a"], e["b"], e["rel"]) for e in p["edges"]]
-        assert duo.deduce(p["givens"], edges) == p["solution"]
+def test_target_sixty_days():
+    puzzles = [target.generate(date) for date in DATES]
+    for p in puzzles:
+        target.validate(p)
+        assert len(p["solution"]) >= 4
+    assert len({p["target"] for p in puzzles}) > 50
+
+
+def test_target_solvers_and_validator():
+    assert target.fewest([75, 8, 3, 2, 1, 1], 624) == 3
+    assert target.fewest([75, 8, 3, 2, 1, 1], 75) == 1
+    assert target.fewest([1, 1, 2, 2, 3, 3], 999) is None
+    p = target.generate("2027-01-01")
+    for bad in ({**p, "target": p["target"] + 1}, {**p, "solution": p["solution"][:-1]},
+                {**p, "numbers": [p["numbers"][0]] * 6},
+                {"numbers": [75, 8, 3, 2, 1, 1], "target": 624, "solution": ["75 + 3 = 78", "78 × 8 = 624"]}):
+        with pytest.raises(AssertionError):
+            target.validate(bad)
 
 
 def test_posterior_every_family_by_simulation():

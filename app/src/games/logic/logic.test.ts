@@ -1,48 +1,51 @@
 import { describe, expect, it } from 'vitest';
-import type { ChessPuzzle, CrownsPuzzle, DuoPuzzle, TrailPuzzle } from '../../lib/types';
-import * as crowns from './crowns';
-import * as duo from './duo';
-import * as trail from './trail';
+import type { ChessPuzzle } from '../../lib/types';
+import * as quiz from './quiz';
+import * as target from './target';
+import { highlight } from './python';
 import { guess, isComplete, rows, score, surname } from './lineup';
 import { judge } from './chess';
 import { calibration, intervalScore, mass, probabilityScore } from './posterior';
 import { available, formatTime, shareText, streak } from './days';
 
-describe('crowns', () => {
-  const p: CrownsPuzzle = { n: 4, regions: [0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3], solution: [1, 3, 0, 2] };
-  const place = (cells: number[]): number[] => Array.from({ length: 16 }, (_, i) => (cells.includes(i) ? 2 : 0));
-  it('judges by the rules', () => {
-    expect(crowns.isSolved(p, place([1, 7, 8, 14]))).toBe(true);
-    expect(crowns.isSolved(p, place([2, 4, 11, 13]))).toBe(true); // not the stored solution
-    expect(crowns.isSolved(p, place([0, 5, 10, 15]))).toBe(false);
-    expect(crowns.conflicts(p, place([0, 5]))).toEqual(new Set([0, 5]));
-  });
-  it('hints reach a solution from a wrong board', () => {
-    let c = place([0]);
-    for (let i = 0; i < 4; i++) c = crowns.hint(p, c);
-    expect(crowns.isSolved(p, c)).toBe(true);
+describe('challenge and code scoring', () => {
+  it('pays full marks first time, part marks second, less a hint', () => {
+    expect(quiz.marks({ tries: [2] }, 2)).toBe(10);
+    expect(quiz.marks({ tries: [0, 2] }, 2)).toBe(5);
+    expect(quiz.marks({ tries: [2], hint: true }, 2)).toBe(8);
+    expect(quiz.marks({ tries: [0, 1], hint: true }, 2)).toBe(0);
+    expect(quiz.resolved({ tries: [0] }, 2)).toBe(false);
+    expect(quiz.resolved({ tries: [0, 1] }, 2)).toBe(true);
+    expect(quiz.challengeScore({ at: 0, q: [{ tries: [1] }, undefined] }, [1, 2])).toBe(10);
+    expect(quiz.codeScore({ at: 0, picks: [3, null] }, [3, 0])).toBe(1);
   });
 });
-describe('duo', () => {
-  const solution = [0, 0, 1, 0, 1, 1, 1, 1, 0, 1, 0, 0] as (0 | 1)[];
-  const p: DuoPuzzle = { n: 6, givens: Array(36).fill(null), edges: [{ a: 0, b: 1, rel: '=' }], solution: [] };
-  it('finds triples, counts and edges', () => {
-    const c = Array<duo.Cell>(36).fill(null);
-    solution.forEach((v, i) => (c[i] = v));
-    expect(duo.conflicts(p, c).size).toBe(0);
-    c[1] = 1;
-    expect(duo.conflicts(p, c).has(0)).toBe(true);
-    expect(duo.isSolved(p, c)).toBe(false);
+describe('target', () => {
+  it('allows only positive whole results', () => {
+    expect(target.apply(75, '+', 3)).toBe(78);
+    expect(target.apply(8, '÷', 2)).toBe(4);
+    expect(typeof target.apply(7, '÷', 2)).toBe('string');
+    expect(typeof target.apply(3, '−', 3)).toBe('string');
+    expect(typeof target.apply(3, '−', 5)).toBe('string');
+  });
+  it('replays steps into the slot of the second number', () => {
+    const r = target.play([75, 8, 3], [{ a: 0, b: 2, op: '+' }, { a: 2, b: 1, op: '×' }]);
+    expect(r.slots).toEqual([null, 624, null]);
+    expect(r.lines).toEqual(['75 + 3 = 78', '78 × 8 = 624']);
+    expect(target.closest([75, 8, 3, ...r.made], 600)).toBe(624);
+    expect(target.play([75, 8], [{ a: 0, b: 0, op: '+' }]).lines).toEqual([]); // stale or damaged progress
   });
 });
-describe('trail', () => {
-  const p: TrailPuzzle = { n: 2, numbers: [{ cell: 0, k: 1 }, { cell: 2, k: 2 }], walls: [{ a: 0, b: 2 }], solution: [0, 1, 3, 2] };
-  it('respects walls, truncates and completes', () => {
-    expect(trail.step(p, [0], 2)).toEqual([0]);
-    expect(trail.step(p, [0, 1, 3], 0)).toEqual([0]);
-    expect(trail.isSolved(p, [0, 1, 3, 2])).toBe(true);
-    expect(trail.isSolved(p, [0, 1, 3])).toBe(false);
-    expect(trail.hint(p, [0, 2])).toEqual([0, 1]);
+describe('python colouring', () => {
+  it('keeps every character and finds the parts', () => {
+    const code = 'def f(n):  # "x"\n    s = f\'{n}#\'\n    return len(s) + 10 ____\n\n"""a\nb"""';
+    const lines = highlight(code);
+    expect(lines.map((l) => l.map((t) => t.text).join('')).join('\n')).toBe(code);
+    const kinds = (i: number) => lines[i].filter((t) => t.kind).map((t) => `${t.kind}:${t.text}`);
+    expect(kinds(0)).toEqual(['kw:def', 'fn:f', 'com:# "x"']);
+    expect(kinds(1)).toEqual(["str:f'{n}#'"]);
+    expect(kinds(2)).toEqual(['kw:return', 'fn:len', 'num:10', 'blank:____']);
+    expect(kinds(5)).toEqual(['str:b"""']);
   });
 });
 describe('lineup', () => {
@@ -107,6 +110,6 @@ describe('days', () => {
     expect(streak(new Set(['2025-12-31', '2026-01-01']), '2026-01-02')).toBe(2);
     expect(streak(new Set(['2025-12-31']), '2026-01-02')).toBe(0);
     expect(formatTime(102_000)).toBe('1:42');
-    expect(shareText('Crowns', '2026-01-01', 102_000, 0, false)).toContain('Solved in 1:42');
+    expect(shareText('Chess', '2026-01-01', 102_000, 0, false)).toContain('Solved in 1:42');
   });
 });

@@ -10,6 +10,7 @@ from pathlib import Path
 
 import yaml
 
+from .about import tag
 from .dedupe import buzz, cluster
 from .embed import (DIM, NEWS_OFF, NEWS_ON, OFF_TOPIC, ON_TOPIC, add_embeddings, emb_version,
                     on_topic)
@@ -19,7 +20,7 @@ from .text import iso
 
 SOURCES_PATH = Path(__file__).with_name("sources.yaml")
 FIELDS = ("id", "url", "title", "summary", "source", "sourceName", "topic", "kind",
-          "authors", "publishedAt", "firstSeen", "image", "buzz", "alsoIn", "emb", "lang")
+          "authors", "publishedAt", "firstSeen", "image", "buzz", "alsoIn", "emb", "lang", "about")
 log = logging.getLogger("pipeline")
 
 
@@ -49,7 +50,7 @@ def build_feed(new: list[dict], previous: list[dict], config: dict, now: datetim
             if old.get("alsoIn"):
                 it["alsoIn"] = old["alsoIn"]
     fresh_ids = {it["id"] for it in new}
-    items = retain(new + [it for it in previous if it["id"] not in fresh_ids], sources, now)
+    items = retain(tag(new + [it for it in previous if it["id"] not in fresh_ids], sources), sources, now)
     computed = add_embeddings(items)
     log.info("embedded %d of %d items", computed, len(items))
     items = cluster(items, {k: s["weight"] for k, s in sources.items()})

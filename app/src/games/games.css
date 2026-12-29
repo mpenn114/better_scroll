@@ -1,13 +1,9 @@
 :root {
   --rule: var(--ink);
-  --g-r0: #f0c9b9; --g-r1: #c8dcb8; --g-r2: #c3d6ee; --g-r3: #f3dd9b; --g-r4: #dacbec;
-  --g-r5: #b9e0d8; --g-r6: #efc5d8; --g-r7: #dcd6c6; --g-r8: #dbe09c; --g-r9: #f5cc98;
   --g-sq-l: #efe5cf; --g-sq-d: #ac926d; --g-pw: #fffdf6; --g-pb: #2b2621; --g-pline: #1d1b18; --g-pline-b: #15120f; --g-pdetail-b: #cfc3ac;
 }
 :root[data-theme='dark'] {
   --rule: #bdb6a8;
-  --g-r0: #6a4035; --g-r1: #3d5432; --g-r2: #33496b; --g-r3: #685622; --g-r4: #4f3d6b;
-  --g-r5: #22574f; --g-r6: #693650; --g-r7: #4c493f; --g-r8: #545d22; --g-r9: #73461a;
   --g-sq-l: #b5a488; --g-sq-d: #766047; --g-pw: #fffaf0; --g-pb: #221e1a; --g-pline: #15120f; --g-pline-b: #0c0a08;
 }
 .games { max-width: 520px; margin: 0 auto; padding: 8px 12px 48px; }
@@ -35,10 +31,11 @@
 .g-motif .m-line { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
 .g-motif .m-thin { fill: none; stroke: var(--ink-2); stroke-width: 1; }
 .g-motif .m-ink { fill: var(--ink); }
-.g-motif .m-path { fill: none; stroke: var(--accent); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.g-motif .m-code { fill: none; stroke: var(--ink-2); stroke-width: 2.5; stroke-linecap: round; }
+.g-motif .m-code.accent { stroke: var(--accent); }
 .g-motif .m-area { fill: var(--accent); opacity: .3; }
 .g-motif .m-knight { fill: var(--g-pb); stroke: var(--g-pw); stroke-width: 2; }
-.g-motif text { font: 700 8.5px var(--serif); fill: var(--ink); text-anchor: middle; }
+.g-motif text { font: italic 700 15px var(--serif); fill: var(--ink); text-anchor: middle; }
 .g-name { font-family: var(--serif); font-size: 20px; font-weight: 650; line-height: 1.2; }
 .g-rule { font-size: 13.5px; line-height: 1.4; color: var(--ink-2); margin-top: 1px; }
 .g-meta { display: flex; justify-content: space-between; font-size: 11.5px; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-2); margin-top: 6px; }
@@ -55,46 +52,11 @@
   touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .g-board .g-cell { position: relative; display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 0; padding: 0; border: 0;
   border-radius: 0; background: transparent; font-variant-numeric: tabular-nums; }
-.g-board:not(.g-chessboard) .g-cell { box-shadow: inset -.5px -.5px 0 color-mix(in srgb, var(--ink) 22%, transparent), inset .5px .5px 0 color-mix(in srgb, var(--ink) 22%, transparent); }
 .g-board .g-cell:focus-visible { outline-offset: -4px; }
-.g-over { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 2; }
-.g-under { z-index: 0; }
-.g-over line, .g-over polyline, .g-over path { fill: none; vector-effect: non-scaling-stroke; }
-.g-over .g-thick { stroke: var(--rule); stroke-width: 2.5px; stroke-linecap: square; }
-
-.g-board .g-cell.r0 { background: var(--g-r0); } .g-board .g-cell.r1 { background: var(--g-r1); }
-.g-board .g-cell.r2 { background: var(--g-r2); } .g-board .g-cell.r3 { background: var(--g-r3); }
-.g-board .g-cell.r4 { background: var(--g-r4); } .g-board .g-cell.r5 { background: var(--g-r5); }
-.g-board .g-cell.r6 { background: var(--g-r6); } .g-board .g-cell.r7 { background: var(--g-r7); }
-.g-board .g-cell.r8 { background: var(--g-r8); } .g-board .g-cell.r9 { background: var(--g-r9); }
-.g-crown { width: 72%; height: 72%; fill: var(--ink); }
-.g-crown path { stroke: var(--ink); stroke-width: 1; stroke-linejoin: round; }
-.g-cross { width: 66%; height: 66%; stroke: var(--ink); stroke-width: 1.5; stroke-linecap: round; opacity: .75; }
-.g-cross.auto { opacity: .32; }
-.g-board .g-cell.bad::after { content: ''; position: absolute; inset: 2px; border: 2px solid var(--bad); border-radius: 3px;
-  background: repeating-linear-gradient(45deg, transparent 0 5px, color-mix(in srgb, var(--bad) 30%, transparent) 5px 7px); pointer-events: none; }
-.g-board .g-cell.bad .g-crown, .g-board .g-cell.bad .g-crown path { fill: var(--bad); stroke: var(--bad); }
-
-.g-circle { width: 68%; height: 68%; fill: var(--t-tech); }
-.g-triangle { width: 72%; height: 72%; fill: var(--t-cricket); }
-
-.g-board .g-cell.given { background: color-mix(in srgb, var(--ink) 13%, var(--surface)); }
-.g-edge circle { fill: var(--surface); stroke: color-mix(in srgb, var(--ink) 40%, var(--surface)); stroke-width: 1px; vector-effect: non-scaling-stroke; }
-.g-edge path { stroke: var(--ink); stroke-width: 1.8px; stroke-linecap: round; }
-
-.g-over .g-path { stroke: color-mix(in srgb, var(--accent) 78%, var(--surface)); stroke-width: 18px; stroke-linecap: round; stroke-linejoin: round; }
-.g-head-dot { fill: var(--accent); }
-.g-board:not(.g-chessboard) .g-cell.on { background: color-mix(in srgb, var(--accent) 13%, transparent); }
-.g-num { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; width: 60%; aspect-ratio: 1; border-radius: 50%;
-  background: var(--ink); color: var(--surface); font: 700 19px var(--serif); box-shadow: 0 0 0 2px var(--surface); }
-.g-over .g-wall { stroke: var(--rule); stroke-width: 7px; stroke-linecap: round; }
-
 .g-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .g-btn { flex: 1 1 0; min-height: 48px; min-width: 56px; padding: 0 8px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); font-size: 15px !important; }
 .g-btn:active:not(:disabled) { background: var(--line); }
 .g-btn.primary { background: var(--accent); color: var(--accent-ink) !important; border-color: var(--accent); font-weight: 600; }
-.g-check { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; margin-top: 6px; font-size: 14px; color: var(--ink-2); }
-.g-check input { width: 20px; height: 20px; accent-color: var(--accent); }
 
 .g-done { margin-top: 20px; text-align: center; border-top: 3px double var(--rule); padding-bottom: 4px; }
 .games .g-done h2 { font-size: 26px; font-style: italic; margin: 12px 0 8px; }
@@ -174,17 +136,13 @@
 .g-history dl div { display: flex; justify-content: space-between; align-items: baseline; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
 .g-history dd { margin: 0; font: 650 18px var(--serif); }
 
-/* Motion: pieces settle in; on completion the frame turns and the marks ripple once. */
+/* Motion: pieces settle in; on completion the board's frame turns. */
 .pop { animation: g-pop .16s ease-out; }
 .g-done { animation: g-rise .35s .15s ease-out both; }
 .g-board { transition: border-color .5s, box-shadow .5s; }
 .is-done .g-board { border-color: var(--good); box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--good); }
-.is-done .g-board:not(.g-chessboard) .g-cell > * { animation: g-settle .45s ease-out both; }
-.is-done .g-cell:nth-of-type(3n) > * { animation-delay: .08s; }
-.is-done .g-cell:nth-of-type(3n+1) > * { animation-delay: .16s; }
 @keyframes g-pop { from { transform: scale(.65); opacity: 0; } }
 @keyframes g-rise { from { transform: translateY(8px); opacity: 0; } }
-@keyframes g-settle { 50% { transform: scale(1.12); } }
 @media (prefers-reduced-motion: reduce) { .games *, .games { transition: none !important; animation: none !important; } }
 @media (max-height: 700px) {
   .game h1 { font-size: 26px; }
@@ -192,7 +150,7 @@
   .game .g-title p { margin-top: 1px; }
 }
 
-/* Team Sheet: a shorter head and a pitch sized to the screen keep the guess box above the fold. */
+/* Team Sheet: a shorter head and a pitch sized to the screen. */
 .g-lineup .g-title { padding-bottom: 6px; margin-bottom: 8px; }
 .g-lineup .g-title h1 { font-size: 26px; }
 .g-lineup .g-title p { margin-top: 0; }
@@ -233,17 +191,22 @@
 .g-sub .g-shirt { width: 100% !important; }
 .g-sub em { display: block; font-size: 10.5px; color: var(--ink-2); font-style: normal; }
 
-.g-dock { background: var(--bg); padding: 2px 0 6px; }
-.g-note { display: flex; justify-content: space-between; gap: 8px; margin: 0 0 4px; font-size: 12.5px; color: var(--ink-2); min-height: 1.4em; }
+/* The guess box sits above the pitch and sticks to the top, where no keyboard can cover it. */
+.g-guess { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 4px 0 0; scroll-margin-top: env(safe-area-inset-top); }
+.g-note { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 4px 0 0; padding: 4px 8px; border-radius: var(--r); font-size: 12.5px; color: var(--ink-2); min-height: 32px; }
 .g-note span:last-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.g-note.good span:first-child { color: var(--good); font-weight: 600; }
-.g-note.warn span:first-child { color: var(--bad); }
+.g-note.good, .g-note.warn { border: 1.5px solid; font-size: 14px; }
+.g-note.good { color: var(--good); background: color-mix(in srgb, var(--good) 14%, var(--bg)); }
+.g-note.warn { color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, var(--bg)); }
+.g-note.good span:first-child, .g-note.warn span:first-child { font-weight: 700; animation: g-pop .22s ease-out; }
+.g-note.good span:first-child::before { content: '\2713\00a0'; }
+.g-note.warn span:first-child::before { content: '\2715\00a0'; }
 .g-entry { display: flex; gap: 8px; }
 .g-entry input { flex: 1; min-width: 0; min-height: 46px; padding: 0 12px; font: 16px var(--sans); color: var(--ink); background: var(--surface); border: 1.5px solid var(--ink-2); border-radius: var(--r); }
 .g-entry input:focus { outline: 2px solid var(--accent); border-color: var(--accent); }
 .g-entry .g-btn { flex: 0 0 76px; min-height: 46px; }
 
-.g-sheet { border: 1px solid var(--ink-2); border-radius: var(--r); background: var(--surface); padding: 0 12px 10px; margin-bottom: 6px; max-height: 38vh; overflow-y: auto; overscroll-behavior: contain; }
+.g-sheet { position: sticky; bottom: 0; z-index: 5; border: 1px solid var(--ink-2); border-radius: var(--r); background: var(--surface); padding: 0 12px 10px; max-height: 38vh; overflow-y: auto; overscroll-behavior: contain; }
 .g-sheet header { display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; background: var(--surface); }
 .g-sheet header strong { font: 600 16px var(--serif); text-transform: capitalize; }
 .games .g-x { border: 0; background: none; width: 44px; height: 44px; margin-right: -12px; text-align: center; font-size: 22px; }
@@ -255,26 +218,13 @@
 .games .g-buy { display: block; width: 100%; font-weight: 600; position: sticky; bottom: 0; box-shadow: 0 -6px 8px var(--surface), 0 10px 0 var(--surface); }
 .g-buy small { display: block; font-weight: 400; font-size: 11px; color: var(--ink-2); }
 
-/* Keyboard up: the match takes over the visible viewport, pitch flexing to fit. */
-.games > .g-match.docked { position: fixed; left: 0; right: 0; z-index: 20; margin: 0; padding: 0 8px; gap: 4px; background: var(--bg); max-width: 520px; margin-inline: auto; }
-.docked .g-strip { display: flex; justify-content: space-between; align-items: center; font: 600 13px var(--serif); padding-top: env(safe-area-inset-top); }
-.g-strip span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.games .g-strip button { border: 0; background: none; color: var(--accent); min-height: 40px; padding: 0 4px 0 12px; font-size: 13px; }
-.docked .g-pitch { flex: 1; min-height: 0; height: auto; }
-.docked .g-subs > .g-label, .docked .g-sub em { display: none; }
-.docked .g-subs > div { flex-wrap: nowrap; padding: 2px 0; }
-.docked .g-sub .g-shirt { min-height: 0; } .docked .g-sub .g-shirt svg { height: 22px; width: 26px; }
-.docked .g-dock { position: relative; }
-/* on a short screen the hint sheet takes the substitutes' room rather than covering the pitch */
-.docked.short .g-sheet { max-height: 150px; margin-bottom: 4px; padding-bottom: 6px; }
-.docked.short .g-sheet p { display: flex; align-items: baseline; gap: 8px; margin: 0 0 4px; }
-.docked.short .g-buy { min-height: 44px; }
-.docked.short .g-buy small { display: inline; margin-left: 8px; }
-.docked.short:has(.g-sheet) .g-subs { display: none; }
-.docked .g-tag { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; }
-.docked .g-pitch .g-shirt { min-height: 0; }
-.docked .g-pitch .g-shirt svg { height: clamp(20px, 10cqh, 34px); }
-.docked .g-pips { display: none; }
+/* keyboard up: keep the hint sheet short and the career clear of the buy button */
+@media (max-height: 520px) {
+  .g-sheet { max-height: 46vh; }
+  .g-sheet p { display: flex; align-items: baseline; gap: 8px; margin: 0 0 4px; }
+  .games .g-buy { position: static; box-shadow: none; }
+  .g-buy small { display: inline; margin-left: 8px; }
+}
 
 .g-teamsheet { list-style: none; padding: 0; border-top: 1px solid var(--line); margin-top: 16px; }
 .g-teamsheet li { display: grid; grid-template-columns: 28px 1fr 28px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
@@ -282,3 +232,76 @@
 .g-teamsheet li > :last-child { text-align: right; color: var(--ink-2); }
 .g-teamsheet li > .won:last-child { color: var(--good); font-weight: 700; }
 .g-teamsheet li.sub { font-style: italic; }
+
+/* Challenge and Code */
+.g-rounds .ok { color: var(--good); }
+.g-rounds .no { color: var(--bad); }
+.g-status.right { color: var(--good); font-weight: 600; }
+.g-status:empty { margin: 0; min-height: 8px; }
+.g-options { list-style: none; margin: 4px 0 8px; padding: 0; display: grid; gap: 8px; }
+.games .g-options button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 6px 12px; text-align: left;
+  border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); font: 17px/1.35 var(--serif); }
+.g-options b { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--ink-2); font: 600 13px var(--sans); }
+.games .g-options button.sel { border-color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.g-options .sel b { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.games .g-options button:disabled { opacity: .55; cursor: default; }
+.games .g-options button.right { opacity: 1; border-color: var(--good); box-shadow: inset 0 0 0 1.5px var(--good); background: color-mix(in srgb, var(--good) 12%, var(--surface)); }
+.games .g-options button.wrong { opacity: 1; border-color: var(--bad); background: color-mix(in srgb, var(--bad) 10%, var(--surface)); }
+.g-options .right b { background: var(--good); border-color: var(--good); color: var(--surface); }
+.g-options .wrong b { background: var(--bad); border-color: var(--bad); color: var(--surface); }
+.games .g-options.mono button { font: 14px/1.4 ui-monospace, 'Roboto Mono', Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; min-height: 46px; }
+.g-answer { display: block; margin: 8px 0; }
+.g-answer span, .g-note-box > span, .g-goal span { display: block; font-size: 11px; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-2); }
+.g-answer input { width: 100%; min-height: 52px; margin-top: 4px; padding: 0 14px; font: 600 24px var(--serif); font-variant-numeric: tabular-nums; text-align: center;
+  color: var(--ink); background: var(--surface); border: 1.5px solid var(--ink-2); border-radius: var(--r); scroll-margin: 80px; }
+.g-answer input:focus { outline: 2px solid var(--accent); border-color: var(--accent); }
+.g-answer input.right { border-color: var(--good); color: var(--good); opacity: 1; }
+.g-answer input.wrong { border-color: var(--bad); color: var(--bad); opacity: 1; }
+.games form { scroll-margin-block: 12px; }
+.games .g-actions .g-wide { flex-grow: 2; }
+.g-note-box { border-left: 3px solid var(--accent); background: var(--surface); padding: 10px 12px; margin: 8px 0; font-family: var(--serif); font-size: 16px; line-height: 1.55; overflow-x: auto; overflow-y: hidden; }
+.g-note-box > span { font-family: var(--sans); margin-bottom: 4px; }
+.g-note-box p { margin: 0 0 8px; }
+.g-note-box p:last-child { margin: 0; }
+.g-note-box code, .g-prose code { font-size: .86em; }
+
+.g-kind { margin: 0; font-size: 11px; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-2); }
+.games .g-puzzle-title { margin: 2px 0 6px; }
+/* 44 characters must fit: the type is sized from the block's own width (44 + gutter at about 0.6em each). */
+.g-listing { container-type: inline-size; margin: 8px -6px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+.g-listing ol { list-style: none; margin: 0; padding: 8px 0; font: min(13px, (100cqw - 12px) / 28.4)/1.75 ui-monospace, 'Roboto Mono', Menlo, monospace; font-variant-ligatures: none; }
+.g-listing li > i, .g-listing button > i { flex: 0 0 2.4ch; margin-right: .6ch; text-align: right; font-style: normal; color: color-mix(in srgb, var(--ink-2) 75%, var(--surface)); user-select: none; }
+.g-listing li:not(:has(button)), .games .g-listing button { display: flex; align-items: baseline; padding: 0 2px; }
+.g-listing code { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; }
+.games .g-listing button { width: 100%; min-height: 30px; align-items: center; border: 0; border-block: 1px solid transparent; background: none; font: inherit; text-align: left; }
+.games .g-listing button:disabled { opacity: 1; cursor: default; }
+.games .g-listing button.sel { background: color-mix(in srgb, var(--accent) 16%, transparent); border-color: var(--accent); }
+.games .g-listing button.right { background: color-mix(in srgb, var(--good) 18%, transparent); border-color: var(--good); }
+.games .g-listing button.wrong { background: color-mix(in srgb, var(--bad) 16%, transparent); border-color: var(--bad); }
+.py-kw { color: var(--t-ml); font-weight: 600; }
+.py-fn { color: var(--t-tech); }
+.py-str { color: var(--t-football); }
+.py-num { color: var(--t-cricket); }
+.py-com { color: var(--ink-2); font-style: italic; }
+.py-blank { background: color-mix(in srgb, var(--accent) 20%, transparent); outline: 1px dashed var(--accent); border-radius: 2px; font-weight: 700; }
+
+/* Target: everything to play with sits in the lower half of one screen. */
+.g-goal { text-align: center; }
+.g-goal strong { display: block; font: 700 64px/1.1 var(--serif); font-variant-numeric: tabular-nums; letter-spacing: .01em; }
+.g-steps { list-style: none; margin: 6px auto 8px; padding: 0; max-width: 260px; font: 16px/24px var(--serif); font-variant-numeric: tabular-nums; text-align: center; }
+.g-steps li { height: 24px; border-bottom: 1px solid var(--line); }
+.g-steps.won li:last-child { color: var(--good); font-weight: 700; }
+.g-goal ~ .g-status { margin-bottom: 8px; }
+.g-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.games .g-tile { height: 56px; border: 1.5px solid var(--ink-2); border-radius: var(--r); background: var(--surface); box-shadow: 0 2px 0 var(--line);
+  font: 650 26px var(--serif); font-variant-numeric: tabular-nums; text-align: center; }
+.games .g-tile.sel { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.g-tile.gone { border: 1.5px dashed var(--line); box-shadow: none; background: none; }
+.g-ops { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+.games .g-ops button { height: 52px; border: 1px solid var(--line); border-radius: 99px; background: var(--surface); font-size: 26px; text-align: center; }
+.games .g-ops button.sel { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+.games .g-solution h2 { text-align: center; margin-top: 16px; }
+.game.g-target .g-title { padding-bottom: 6px; margin-bottom: 6px; }
+.game.g-target .g-title h1 { font-size: 26px; }
+.game.g-target .g-title p { margin-top: 0; }
+@media (max-height: 800px) { .g-goal strong { font-size: 52px; } }

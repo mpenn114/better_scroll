@@ -4,20 +4,30 @@ import { gamesFor } from './meta';
 import { Motif } from './art';
 import { getRec, getVersion, keyOf, loadProgress, solvedDates, subscribe, type Rec } from './progress';
 import { available, formatTime, localDate, longDate, streak } from './logic/days';
-import Crowns from './Crowns';
-import Duo from './Duo';
-import Trail from './Trail';
+import Challenge from './Challenge';
+import CodeGame from './CodeGame';
+import Target from './Target';
 import Lineup from './Lineup';
 import ChessGame from './ChessGame';
 import Posterior from './Posterior';
 import { score as lineupScore, type LineupState } from './logic/lineup';
+import { challengeScore, codeScore, RIGHT, type ChallengeState, type CodeState } from './logic/quiz';
+import type { TargetState } from './logic/target';
 import './games.css';
 
 export { loadProgress, subscribe };
 
-// A regenerated line-up is a new match, so its progress is kept under the match id.
+// Progress is tied to what was played, so a regenerated puzzle starts afresh.
+function saveKey(day: DailyGames, id: GameId): string {
+  const key = keyOf(day.date, id);
+  if (id === 'challenge') return `${key}|${day.challenge.questions.map((q) => q.id).join()}`;
+  if (id === 'code') return `${key}|${day.code.rounds.map((r) => r.id).join()}`;
+  if (id === 'target') return `${key}|${day.target.target}:${day.target.numbers.join()}`;
+  return key;
+}
+// Team Sheet appends the match id itself.
 const recFor = (day: DailyGames, id: GameId) =>
-  getRec(keyOf(day.date, id) + (id === 'lineup' ? `|${day.lineup.matchId}` : ''));
+  getRec(saveKey(day, id) + (id === 'lineup' ? `|${day.lineup.matchId}` : ''));
 
 export function getTodayStatus(games: Games | null): { id: GameId; name: string; done: boolean }[] {
   const day = games ? available(games.days, localDate())[0] : undefined;
@@ -25,8 +35,17 @@ export function getTodayStatus(games: Games | null): { id: GameId; name: string;
   return gamesFor(day).map(({ id, name }) => ({ id, name, done: !!recFor(day, id)?.done }));
 }
 
-function status(r: Rec | undefined, id: GameId): string {
+function status(r: Rec | undefined, day: DailyGames, id: GameId): string {
   if (!r) return 'New';
+  if (r.done && id === 'challenge') {
+    const { questions } = day.challenge;
+    return `Score ${challengeScore(r.data as ChallengeState, questions.map((q) => q.answer))}/${questions.length * RIGHT}`;
+  }
+  if (r.done && id === 'code') {
+    const { rounds } = day.code;
+    return `Score ${codeScore(r.data as CodeState, rounds.map((x) => x.answer))}/${rounds.length}`;
+  }
+  if (r.done && r.revealed && id === 'target') return `${(r.data as TargetState).away} away`;
   if (r.done && id === 'lineup') {
     const data = r.data as LineupState;
     return `Score ${lineupScore(data, data.level.length)}`;
@@ -43,11 +62,11 @@ function status(r: Rec | undefined, id: GameId): string {
 let chosen: string | null = null;
 
 function Play({ id, day, onBack }: { id: GameId; day: DailyGames; onBack: () => void }) {
-  const props = { date: day.date, storeKey: keyOf(day.date, id), onBack };
+  const props = { date: day.date, storeKey: saveKey(day, id), onBack };
   switch (id) {
-    case 'crowns': return <Crowns {...props} puzzle={day.crowns} />;
-    case 'duo': return <Duo {...props} puzzle={day.duo} />;
-    case 'trail': return <Trail {...props} puzzle={day.trail} />;
+    case 'challenge': return <Challenge {...props} puzzle={day.challenge} />;
+    case 'code': return <CodeGame {...props} puzzle={day.code} />;
+    case 'target': return <Target {...props} puzzle={day.target} />;
     case 'lineup': return <Lineup {...props} puzzle={day.lineup} />;
     case 'chess': return <ChessGame {...props} puzzle={day.chess} />;
     case 'posterior': return <Posterior {...props} puzzle={day.posterior} />;
@@ -76,7 +95,8 @@ export default function GamesScreen({ games, openGame, onOpenGame }: {
   const day = days.find((d) => d.date === date) ?? days[0];
   const pick = (d: string | null) => { chosen = d; setDate(d); window.scrollTo(0, 0); };
 
-  if (openGame) return <Play key={keyOf(day.date, openGame)} id={openGame} day={day} onBack={() => onOpenGame(null)} />;
+  // an invitation or a newer data file may name a game this day does not have
+  if (openGame && openGame in day) return <Play key={saveKey(day, openGame)} id={openGame} day={day} onBack={() => onOpenGame(null)} />;
 
   const earlier = days.filter((d) => d.date < today);
   const list = gamesFor(day);
@@ -99,7 +119,7 @@ export default function GamesScreen({ games, openGame, onOpenGame }: {
                 <span className="g-name">{g.name}</span>
                 <span className="g-rule">{g.rule}</span>
                 <span className="g-meta">
-                  <span className={`g-state ${r?.done ? (r.revealed ? '' : 'won') : r ? 'going' : ''}`}>{status(r, g.id)}</span>
+                  <span className={`g-state ${r?.done ? (r.revealed ? '' : 'won') : r ? 'going' : ''}`}>{status(r, day, g.id)}</span>
                   {run > 0 && <span>Streak {run}</span>}
                 </span>
               </button>

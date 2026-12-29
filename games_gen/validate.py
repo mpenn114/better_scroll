@@ -1,7 +1,7 @@
 """Independently re-validate a games.json: `python -m games_gen.validate PATH`.
 
-Uses its own solvers (different search orders from the generators) and checks the
-posterior answers by forward simulation from the stated prior and likelihood.
+Challenge, Code and Target bring their own `validate` (independent of how they were generated);
+the posterior answers are checked by forward simulation from the stated prior and likelihood.
 """
 import csv
 import datetime as dt
@@ -13,7 +13,7 @@ import chess
 import numpy as np
 from scipy.special import gammaln
 
-from . import lineup, posterior
+from . import challenge, code, lineup, posterior, target
 from .build_lineups import fold
 from .chess_daily import DATA
 from .rng import seed_int
@@ -22,156 +22,6 @@ from .rng import seed_int
 def check(cond, msg):
     if not cond:
         raise AssertionError(msg)
-
-
-def _adj(n, a, b):
-    return abs(a // n - b // n) + abs(a % n - b % n) == 1
-
-
-# ------------------------------------------------------------------ crowns
-def crowns(p, date):
-    n, reg = p["n"], p["regions"]
-    wd = dt.date.fromisoformat(date).weekday()
-    check(n == (7 if wd == 0 else 9 if wd > 4 else 8) and len(reg) == n * n and set(reg) == set(range(n)), "shape")
-    for g in range(n):
-        cells = {i for i in range(n * n) if reg[i] == g}
-        seen = {min(cells)}
-        while True:
-            more = {c for c in cells - seen if any(_adj(n, c, s) for s in seen)}
-            if not more:
-                break
-            seen |= more
-        check(seen == cells, "region not contiguous")
-    found = []
-
-    def go(todo, placed):
-        if len(found) > 1:
-            return
-        if not todo:
-            found.append(sorted(placed))
-            return
-        options = {g: [c for c in range(n * n) if reg[c] == g and all(
-            c // n != q // n and c % n != q % n and max(abs(c // n - q // n), abs(c % n - q % n)) > 1
-            for q in placed)] for g in todo}
-        g = min(options, key=lambda k: len(options[k]))
-        for c in options[g]:
-            go(todo - {g}, placed + [c])
-
-    go(frozenset(range(n)), [])
-    check(found == [[r * n + c for r, c in enumerate(p["solution"])]], f"crowns solutions: {len(found)}")
-
-
-def _count(size, values, ok):
-    """All completions (max 2) by most-constrained-cell backtracking."""
-    found, g = [], [None] * size
-
-    def go(fixed):
-        if len(found) > 1:
-            return
-        best = None
-        for i in range(size):
-            if g[i] is None:
-                opts = fixed[i] if fixed[i] is not None else values
-                cand = []
-                for v in opts:
-                    g[i] = v
-                    if ok(g, i):
-                        cand.append(v)
-                    g[i] = None
-                if best is None or len(cand) < len(best[1]):
-                    best = (i, cand)
-                    if len(cand) < 2:
-                        break
-        if best is None:
-            found.append(g.copy())
-            return
-        i, cand = best
-        for v in cand:
-            g[i] = v
-            go(fixed)
-            g[i] = None
-
-    return go, found
-
-
-def duo(p, date):
-    edges = [(e["a"], e["b"], e["rel"]) for e in p["edges"]]
-    check(p["n"] == 6 and all(_adj(6, a, b) and rel in "=x" for a, b, rel in edges), "duo shape")
-
-    def ok(g, i):
-        r, c = divmod(i, 6)
-        for line in (g[r * 6:r * 6 + 6], g[c::6]):
-            if line.count(0) > 3 or line.count(1) > 3:
-                return False
-            if any(line[k] is not None and line[k] == line[k + 1] == line[k + 2] for k in range(4)):
-                return False
-        return all(g[a] is None or g[b] is None or (g[a] == g[b]) == (rel == "=")
-                   for a, b, rel in edges if i in (a, b))
-
-    go, found = _count(36, (0, 1), ok)
-    go([None if v is None else (v,) for v in p["givens"]])
-    check(found == [p["solution"]], f"duo solutions: {len(found)}")
-
-
-# ------------------------------------------------------------------ trail
-def trail(p, date):
-    n, path = p["n"], p["solution"]
-    N = n * n
-    num = {x["cell"]: x["k"] for x in p["numbers"]}
-    K = len(num)
-    walls = {frozenset((w["a"], w["b"])) for w in p["walls"]}
-    nbr = {c: {d for d in range(N) if _adj(n, c, d) and frozenset((c, d)) not in walls} for c in range(N)}
-    check(sorted(path) == list(range(N)) and all(b in nbr[a] for a, b in zip(path, path[1:])), "illegal path")
-    check([num[c] for c in path if c in num] == list(range(1, K + 1)), "numbers out of order")
-    check(num.get(path[0]) == 1 and num.get(path[-1]) == K, "endpoints")
-    start = next(c for c, k in num.items() if k == 1)
-    end = next(c for c, k in num.items() if k == K)
-    masks = [sum(1 << d for d in nbr[c]) for c in range(N)]
-    black = sum(1 << c for c in range(N) if (c // n + c % n) % 2 == 0)
-    found = []
-
-    # search BACKWARDS from K to 1
-    def go(head, free, want, walk):
-        if len(found) > 1:
-            return
-        if not free:
-            found.append(walk[::-1])
-            return
-        options = masks[head] & free
-        while options:
-            bit = options & -options
-            options ^= bit
-            c = bit.bit_length() - 1
-            rest = free ^ bit
-            k = num.get(c)
-            if k is not None and (k != want or (k == 1 and rest)):
-                continue
-            if rest:
-                diff = (rest & black).bit_count() - (rest & ~black).bit_count()
-                if diff not in ((0, -1) if black >> c & 1 else (0, 1)):
-                    continue
-                region, grown = 0, masks[c] & rest
-                while grown != region:
-                    region, m = grown, grown
-                    while m:
-                        low = m & -m
-                        m ^= low
-                        grown |= masks[low.bit_length() - 1] & rest
-                if region != rest:
-                    continue
-                m, dead = rest & ~(1 << start), False
-                while m and not dead:
-                    low = m & -m
-                    m ^= low
-                    dead = (masks[low.bit_length() - 1] & (rest | bit)).bit_count() < 2
-                if dead:
-                    continue
-            walk.append(c)
-            go(c, rest, want - (k is not None), walk)
-            walk.pop()
-
-    go(end, ((1 << N) - 1) ^ (1 << end), K - 1, [end])
-    check(found == [path], f"trail solutions: {len(found)}")
 
 
 # ------------------------------------------------------------------ lineup
@@ -349,7 +199,11 @@ def posterior_puzzle(p, date):
             agrees(0.9, float(w[x <= rnd["hi"]].sum()))
 
 
-CHECKS = {"crowns": crowns, "duo": duo, "trail": trail, "lineup": lineup_puzzle,
+def _own(module):
+    return lambda p, date: module.validate(p)
+
+
+CHECKS = {"challenge": _own(challenge), "code": _own(code), "target": _own(target), "lineup": lineup_puzzle,
           "chess": chess_puzzle, "posterior": posterior_puzzle}
 
 

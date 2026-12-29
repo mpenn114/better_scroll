@@ -5,8 +5,12 @@ import { toast } from '../components/toast';
 import { SESSION_SIZE } from '../config';
 import { ago, TOPIC_NAMES, topicColour } from '../lib/format';
 import * as R from '../lib/recommender';
+import { useBack } from '../lib/back';
 import { get, markSeen, mute, openItem, record, refresh, toggleSave, useStore } from '../lib/store';
 import type { Feed, FeedItem, GameId, Topic } from '../lib/types';
+import type { Sport } from '../scores/model';
+import { ScoresPage } from '../scores/ScoresPage';
+import { ScoresStrip } from '../scores/ScoresStrip';
 import { dueWords } from '../spanish/words';
 import { CourseCard, DownvotedRow, GameCard, ReviewCard, ItemCard, type Variant } from './cards';
 import { compose, eligible, teasers, type Entry, type GameStatus, type Teaser } from './compose';
@@ -15,13 +19,14 @@ import { shareItem } from './share';
 interface Session { feed: Feed; seed: number; hidden: Set<string>; seen: Set<string>; teasers: Teaser[]; games: GameStatus[]; due: number }
 
 interface Props {
+  active: boolean;
   gameStatus: GameStatus[];
   onLesson: (courseId: string, lessonId: string) => void;
   onGame: (id: GameId) => void;
   onSpanish: () => void;
 }
 
-export function FeedScreen({ gameStatus, onLesson, onGame, onSpanish }: Props) {
+export function FeedScreen({ active, gameStatus, onLesson, onGame, onSpanish }: Props) {
   const s = useStore();
   const [topic, setTopic] = useState<Topic | null>(null);
   const [session, setSession] = useState<Session | null>(null);
@@ -29,6 +34,8 @@ export function FeedScreen({ gameStatus, onLesson, onGame, onSpanish }: Props) {
   const [shown, setShown] = useState(12);
   const [sheet, setSheet] = useState<{ item: FeedItem; why: boolean } | null>(null);
   const [pull, setPull] = useState(0);
+  const [scores, setScores] = useState<Sport | null>(null);
+  useBack(active && scores !== null, () => setScores(null));
   const scroller = useRef<HTMLDivElement>(null);
   const sentinel = useRef<HTMLDivElement>(null);
   const status = useRef(gameStatus);
@@ -167,7 +174,8 @@ export function FeedScreen({ gameStatus, onLesson, onGame, onSpanish }: Props) {
   let lastLead = -10;
 
   return (
-    <div className="screen-scroll" ref={scroller} onScroll={onScroll} {...pullHandlers}>
+    <>
+    <div className="screen-scroll" inert={scores !== null} ref={scroller} onScroll={onScroll} {...pullHandlers}>
       <div className="pull" style={{ height: pull }} aria-hidden="true">{pull > 60 ? 'Release to refresh' : pull > 10 ? 'Pull to refresh' : ''}</div>
       <header className="masthead front">
         <div>
@@ -188,6 +196,9 @@ export function FeedScreen({ gameStatus, onLesson, onGame, onSpanish }: Props) {
           </button>
         ))}
       </nav>
+      {(topic === null || topic === 'football' || topic === 'cricket') && (
+        <ScoresStrip topic={topic} active={active && !scores} onAll={setScores} />
+      )}
       {s.offline && !s.loading && s.feed && <p className="notice">Couldn’t reach the server. This copy is from {ago(s.feed.generatedAt)}.</p>}
       {stale && <button className="new-pill" onClick={start}>New stories. Tap to refresh</button>}
 
@@ -259,6 +270,8 @@ export function FeedScreen({ gameStatus, onLesson, onGame, onSpanish }: Props) {
         </Sheet>
       )}
     </div>
+    {scores && <ScoresPage sport={scores} active={active} onBack={() => setScores(null)} />}
+    </>
   );
 }
 

@@ -1,20 +1,18 @@
 import type { GameId } from '../lib/types';
 
 export const GAMES: { id: GameId; name: string; rule: string; help: string[] }[] = [
-  { id: 'crowns', name: 'Crowns', rule: 'One crown in every row, column and region, none touching.', help: [
-    'Place one crown in every row, every column and every outlined region.',
-    'Crowns may not touch, not even diagonally.',
-    'Tap a square to cycle: empty, cross, crown. Drag to cross out several squares; drag from a cross to clear them.',
-    'Auto-cross shows the squares ruled out by your crowns.'] },
-  { id: 'duo', name: 'Duo', rule: 'Circles and triangles, three of each in every line.', help: [
-    'Every row and column holds three circles and three triangles.',
-    'No three of the same shape may sit in a row, across or down.',
-    'Squares joined by = match; squares joined by × differ.',
-    'Tap to cycle: empty, circle, triangle. Printed shapes are fixed.'] },
-  { id: 'trail', name: 'Trail', rule: 'One path through every square, taking the numbers in order.', help: [
-    'Draw a single path from 1 to the highest number, visiting every square once.',
-    'Pass the numbers in order. The path cannot cross a thick wall.',
-    'Drag from 1; drag back to undo. Tap a neighbouring square to extend, or a square on the path to cut back to it.'] },
+  { id: 'challenge', name: 'Challenge', rule: 'Three maths problems, each harder than the last.', help: [
+    'Three problems in the style of a school maths challenge. No calculator needed.',
+    'Choose an answer, or type a whole number, then check it. You get two tries at each.',
+    'Right first time is worth 10 marks, right second time 5. A hint costs 2 marks. The most is 30.'] },
+  { id: 'code', name: 'Code', rule: 'Two short Python puzzles.', help: [
+    'Two rounds: say what the code prints, find the wrong line, fill the blank or judge the running time.',
+    'For a bug, tap the line you think is wrong, then submit.',
+    'One attempt per round. The explanation follows your answer.'] },
+  { id: 'target', name: 'Target', rule: 'Combine six numbers to hit the target.', help: [
+    'Tap a number, an operation, then a second number. The result becomes a new number.',
+    'Each of the six may be used once, and you need not use them all. Every step must give a positive whole number.',
+    'The target can always be made exactly. If you are stuck, settle for your closest and see a solution; that does not count towards your streak.'] },
   { id: 'lineup', name: 'Team Sheet', rule: 'Name one side from a big match: starters and substitutes.', help: [
     'Type any player from the named side. A surname is usually enough and small typos are forgiven.',
     'Tap a shirt for hints, in order: nationality, career, initials, then the name.',

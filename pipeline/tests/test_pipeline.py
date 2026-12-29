@@ -5,9 +5,11 @@ import numpy as np
 import pytest
 
 from pipeline import __main__ as cli
+from pipeline.about import classify_es, football_paper, tag
 from pipeline.dedupe import buzz, cluster, title_tokens
 from pipeline.embed import DIM, PCA_PATH, pack, project, unpack
-from pipeline.merge import MAX_ITEMS, load_previous, retain, select
+from pipeline.merge import (FOOTBALL_PAPER_CAP, MAX_ITEMS, SPANISH_QUOTAS, balance_spanish, football_papers,
+                            load_previous, retain, select)
 from pipeline.parse import parse_crossref, parse_feed
 from pipeline.text import canonical_url, clean, is_english, is_spanish, item_id, iso, truncate
 
@@ -106,6 +108,7 @@ def test_retention():
 
 def test_select_caps_and_floors():
     items = [item(s, f"{s} {n}", hours=n % 50) for s in SOURCES for n in range(40)]
+    items = tag(items, SOURCES)
     out = select(items, SOURCES, NOW)
     topics = [i["topic"] for i in out]
     assert len(out) <= MAX_ITEMS
@@ -246,9 +249,89 @@ def test_spanish_source_parsing():
 
 def test_spanish_never_merges_with_english():
     a = item("bbc-tech", "Claude Gemini DeepMind AlphaFold")
-    b = item("xataka", "Claude Gemini DeepMind AlphaFold", hours=2, lang="es")
+    b = item("xataka-ia", "Claude Gemini DeepMind AlphaFold", hours=2, lang="es")
     assert len(cluster([a, b], {})) == 2
 
 
 def test_spanish_titles_keep_accents():
     assert title_tokens("Análisis de la sequía en España", "es") == {"análisis", "sequía", "españa"}
+
+
+def test_spanish_classification():
+    def about(title, summary="", slug="conversation-es"):
+        return classify_es({"title": title, "summary": summary}, SOURCES[slug])
+    assert about("El ajedrez y la mente") == "chess"
+    assert about("La IA que aprende sola") == "ai"
+    assert about("Un teorema de hace un siglo") == "stats"
+    assert about("El Gobierno aprueba los presupuestos") == "politics"
+    assert about("¿Juguetes tóxicos? Lo que debemos saber") is None
+    assert about("Las tortugas colonizan las playas", "Según las estadísticas, hay más.") is None  # a passing mention
+    assert about("Los arqueólogos y un mapa", "Una historia de Granada.") is None
+    assert about("El Gobierno de Cuba", slug="sinc-noticias") is None  # not a subject taken from that source
+    assert about("Cualquier cosa", slug="chessbase-es") == "chess"
+
+
+def test_tag_drops_off_interest_spanish():
+    keep = item("conversation-es", "La inteligencia artificial en el aula")
+    drop = item("conversation-es", "La compositora del concierto")
+    assert [i["about"] for i in tag([keep, drop], SOURCES)] == ["ai"]
+
+
+def test_football_paper_detection():
+    analytic = "We model match outcomes with a Bayesian rating of each team and forecast goals from data."
+    assert football_paper("Expected goals in soccer: a spatial model", analytic, "stat.AP")
+    assert football_paper("Rating teams", "In football, " + analytic + " We use five football leagues and soccer data.")
+    assert not football_paper("Rating teams", analytic + " Football is one example.")  # in passing
+    for title in ("A model of American football plays", "NFL draft value with a statistical model",
+                  "Robot soccer with reinforcement learning", "Valuing actions in handball"):
+        assert not football_paper(title, analytic + " soccer football soccer players", "stat.AP")
+    assert not football_paper("Soccer commentary generation", analytic, "cs.CV")
+
+
+def paper(n, days, slug="arxiv-stat-ap"):
+    url = f"https://arxiv.org/abs/26{n:02d}.00001"
+    return item(slug, f"Soccer model number{n} of season{n}", hours=days * 24, url=url, about="football",
+                firstSeen=iso(NOW - timedelta(days=days)))
+
+
+def test_football_papers_are_kept_longer_and_survive_runs(tmp_path, monkeypatch):
+    monkeypatch.setattr(cli, "add_embeddings", lambda items: 0)
+    old = item("arxiv-football", "Bayesian rating of soccer teams", hours=150 * 24, url="https://arxiv.org/abs/2608.00001",
+               summary="We forecast match goals with a model of each team and data.")
+    gone = item("arxiv-football", "Forecasting soccer matches", hours=181 * 24, summary=old["summary"])
+    new = [dict(old), gone]
+    previous: list = []
+    for day in range(3):
+        feed = cli.build_feed(new, previous, CONFIG, NOW + timedelta(days=day), "v")
+        [it] = feed["items"]
+        assert (it["about"], it["firstSeen"]) == ("football", old["publishedAt"])  # never looks new
+        p = tmp_path / "f.json"
+        p.write_text(json.dumps(feed))
+        previous, new = load_previous(str(p), "v"), []
+
+
+def test_football_pool_is_capped_and_prefers_preprints():
+    papers = [paper(n, n * 3) for n in range(60)]
+    journal = paper(1, 1, "jqas") | {"url": "https://doi.org/10.1/x", "id": "x"}
+    out = football_papers(papers + [journal])
+    assert len(out) == FOOTBALL_PAPER_CAP and journal not in out
+    assert all(p in select(papers, SOURCES, NOW) for p in papers[:FOOTBALL_PAPER_CAP])
+
+
+def spanish(slug, about, n, title=None):
+    return item(slug, title or f"{slug} {about} {n}", about=about, hours=n + 1)
+
+
+def test_spanish_balance():
+    ranked = [spanish(s, a, n) for s, a in (("relevo", "football"), ("panenka", "football"), ("xataka-ia", "ai"),
+                                            ("hipertextual-ia", "ai"), ("gaussianos", "stats"),
+                                            ("cultura-cientifica-mates", "stats"), ("chessbase-es", "chess"))
+              for n in range(10)]
+    ranked += [spanish("dw-es", "politics", n, f"Ataque a Cuba, parte {n}") for n in range(5)]
+    ranked += [spanish("bbc-mundo", "politics", n, f"Elecciones en Francia {n}") for n in range(5)]
+    out = balance_spanish(ranked, SOURCES)
+    count = {a: sum(i["about"] == a for i in out) for a in SPANISH_QUOTAS}
+    assert len(out) == 28
+    assert count["politics"] == 2  # one place per story
+    assert count["football"] >= 8 and count["chess"] >= 3 and count["stats"] >= 5
+    assert {i["source"] for i in out if i["about"] == "football"} == {"relevo", "panenka"}

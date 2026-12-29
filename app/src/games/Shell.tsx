@@ -57,17 +57,3 @@ export function Shell({ id, date, rec, time, onBack, summary, share: shareLine, 
     </div>
   );
 }
-
-export function Controls({ done, canUndo, onUndo, onHint, onReset, children }: {
-  done: boolean; canUndo: boolean; onUndo?: () => void; onHint?: () => void; onReset?: () => void; children?: ReactNode;
-}) {
-  if (done) return null;
-  return (
-    <div className="g-actions">
-      {onUndo && <button className="g-btn" onClick={onUndo} disabled={!canUndo}>Undo</button>}
-      {children}
-      {onHint && <button className="g-btn" onClick={onHint}>Hint</button>}
-      {onReset && <button className="g-btn" onClick={onReset}>Reset</button>}
-    </div>
-  );
-}
