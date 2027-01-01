@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  MAX_READ_SECONDS, MIN_READ_SECONDS, bookProgress, loggedToday, markMatches, nivUrl, parseReference, quote, readingDay,
+  MAX_READ_SECONDS, MIN_READ_SECONDS, advance, bookProgress, loggedToday, markMatches, nivUrl, parseReference, quote, readingDay,
   reference, requiredSeconds, search, step, swipeDirection, topVerse, validPlace, versesOf, type Book, type Chapter, migratePrefs } from './model';
 
 const books: Book[] = [
@@ -14,6 +14,14 @@ const ch: Chapter = [['s', 'Heading'], ['q1', [1, 'The LORD is my shepherd;']], 
 const wordy = (n: number): Chapter => [['p', [1, 'word '.repeat(n)]]];
 
 describe('navigation', () => {
+  it('moves on only from a finished chapter', () => {
+    const at = { t: 'web', b: 'JHN', c: 3, v: 16 };
+    expect(advance(books, at, 'JHN.3')).toEqual({ t: 'web', b: 'JHN', c: 4, v: 0 });
+    expect(advance(books, { ...at, c: 21 }, 'JHN.21')).toEqual({ t: 'web', b: '1JN', c: 1, v: 0 });
+    expect(advance(books, at, 'JHN.2')).toBeNull();
+    expect(advance(books, at, '')).toBeNull();
+    expect(advance([{ id: 'REV', name: 'Revelation', chapters: 22 }], { ...at, b: 'REV', c: 22 }, 'REV.22')).toBeNull();
+  });
   it('crosses book boundaries and stops at the ends', () => {
     expect(step(books, 'GEN', 50, 1)).toEqual({ b: 'PSA', c: 1 });
     expect(step(books, 'JHN', 1, -1)).toEqual({ b: 'OBA', c: 1 });

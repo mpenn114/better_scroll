@@ -1,7 +1,7 @@
 // An NIV page read in the in-app reader, reported after Android had killed the app: credit the
 // chapter to bible.readLog, as the Bible tab would have done. These are never articles.
 import { loadBook, loadIndex } from '../bible/data';
-import { DEFAULT_PLACE, loggedToday, parseReference, requiredSeconds, type Book, type ReadEntry } from '../bible/model';
+import { DEFAULT_PLACE, chapterKey, loggedToday, parseReference, requiredSeconds, type Book, type ReadEntry } from '../bible/model';
 import type { Result } from './open';
 import { getJSON, setJSON } from './storage';
 
@@ -29,6 +29,7 @@ export async function creditNivResult(result: Result, load = { loadIndex, loadBo
     if (loggedToday(log, found.book, found.chapter, at)) return false;
     const entry = { ...found, at: at.toISOString(), seconds: Math.round(result.activeSeconds) };
     await setJSON('bible.readLog', [...log, entry]);
+    await setJSON('bible.finished', chapterKey(found.book, found.chapter)); // the Bible tab moves on from it
     window.dispatchEvent(new CustomEvent('bible:chapter-read', { detail: entry }));
     return true;
   } catch {

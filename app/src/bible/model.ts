@@ -56,6 +56,12 @@ export function step(books: Book[], b: string, c: number, dir: 1 | -1): { b: str
   return other ? { b: other.id, c: dir === 1 ? 1 : other.chapters } : null;
 }
 
+/** The top of the following chapter, if the one at `place` is `finished`; else null. */
+export function advance(books: Book[], place: Place, finished: string): Place | null {
+  const next = finished === chapterKey(place.b, place.c) ? step(books, place.b, place.c, 1) : null;
+  return next && { t: place.t, ...next, v: 0 };
+}
+
 /** Force a stored place back into range. */
 export function validPlace(index: Index, p: Place): Place {
   const t = index.translations.some((x) => x.id === p.t) ? p.t : index.translations[0].id;

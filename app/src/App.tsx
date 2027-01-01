@@ -156,7 +156,7 @@ export function App() {
             )}
             <div className="bible-fill">
               <Suspense fallback={loading}>
-                <BibleScreen />
+                <BibleScreen active={tab === 'bible'} />
               </Suspense>
             </div>
           </>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyResult, classify, emptyReading, formatOf, noteOpen, summariseReading, wordsRead } from './reading';
+import { applyResult, classify, emptyReading, formatOf, isRead, noteOpen, summariseReading, wordsRead } from './reading';
 import * as R from './recommender';
 import type { FeedItem } from './types';
 
@@ -30,6 +30,15 @@ describe('reading', () => {
     const sum = summariseReading(second.state, new Set(['2026-03-10']));
     expect([sum.opened, sum.full.article, sum.topics.ai]).toEqual([1, 1, { full: 1, n: 1 }]);
     expect(wordsRead(second.state.records.a)).toBe(855);
+  });
+  it('counts an item as read once opened, until bounced off', () => {
+    const open = (key: string) => noteOpen(emptyReading(), 'u', { key, id: 'a', topic: 'ai', format: 'article' });
+    const s = open('a');
+    expect(isRead(emptyReading(), 'a')).toBe(false);
+    expect(isRead(s, 'a')).toBe(true);
+    expect(isRead(applyResult(s, result({ maxDepth: 0.1 }))!.state, 'a')).toBe(false);
+    expect(isRead(applyResult(s, result({ maxDepth: 0.1, words: 50 }))!.state, 'a')).toBe(true); // paywall
+    expect(isRead(open('a:abs'), 'a')).toBe(false);
   });
   it('does not double count in the recommender', () => {
     const item = { id: 'a', topic: 'ai', source: 's' } as FeedItem;

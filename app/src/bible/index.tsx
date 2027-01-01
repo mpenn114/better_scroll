@@ -3,12 +3,12 @@ import './bible.css';
 import { Capacitor } from '@capacitor/core';
 import { Share } from '@capacitor/share';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { openInApp } from '../lib/open';
+import { openInApp, readerOpen } from '../lib/open';
 import { getJSON, setJSON } from '../lib/storage';
 import { loadBook, loadIndex, reportFailure } from './data';
 import { Icon } from './icons';
 import {
-  DEFAULT_PLACE, DEFAULT_PREFS, chapterName, migratePrefs, nivUrl, quote, reference, refKey, step, swipeDirection, topVerse, validPlace,
+  DEFAULT_PLACE, DEFAULT_PREFS, advance, chapterKey, chapterName, migratePrefs, nivUrl, quote, reference, refKey, step, swipeDirection, topVerse, validPlace,
   type Chapter, type Index, type ReadingPrefs, type Place, type ReadEntry, type Ref,
 } from './model';
 import { Marks, Picker, Search, Sheet, type Mark } from './Sheets';
@@ -24,6 +24,7 @@ interface Saved {
   prefs: ReadingPrefs;
   log: ReadEntry[];
   time: ReadTime;
+  finished: string; // chapter key of the last one fully read at the current place, else ''
 }
 
 let back: (() => boolean) | null = null;
@@ -35,8 +36,11 @@ export function handleBack(): boolean {
 const SIZES = [15, 17, 19, 21, 23, 26, 29];
 const TOP_GAP = 12;
 
+const movedOn = (books: Index['books'], from: Ref, to: Ref) =>
+  `${chapterName(books, from.b, from.c)} read. On to ${chapterName(books, to.b, to.c)}`;
+
 /** Load stored state before showing the reader. */
-export default function BibleScreen() {
+export default function BibleScreen({ active }: { active: boolean }) {
   const [init, setInit] = useState<{ index: Index; saved: Saved } | null>(null);
   const [failed, setFailed] = useState(false);
   const start = useCallback(() => {
@@ -51,15 +55,20 @@ export default function BibleScreen() {
       getJSON<ReadingPrefs>('bible.prefs', DEFAULT_PREFS),
       getJSON<ReadEntry[]>('bible.readLog', []),
       getJSON<ReadTime>('bible.readTime', { day: '', chapters: {} }),
+      getJSON<string | null>('bible.finished', null),
     ]).then(
-      ([index, place, ribbon, bookmarks, highlights, read, prefs, log, time]) =>
-        setInit({ index, saved: { place: validPlace(index, place), ribbon, bookmarks, highlights, read, prefs: migratePrefs(prefs), log, time } }),
+      ([index, place, ribbon, bookmarks, highlights, read, prefs, log, time, stored]) => {
+        // Never stored (an upgrade): go by the last chapter logged.
+        const last = log[log.length - 1];
+        const finished = stored ?? (last ? chapterKey(last.book, last.chapter) : '');
+        setInit({ index, saved: { place: validPlace(index, place), ribbon, bookmarks, highlights, read, prefs: migratePrefs(prefs), log, time, finished } });
+      },
       () => { setFailed(true); reportFailure(); },
     );
   }, []);
   useEffect(start, [start]);
 
-  if (init) return <Reader index={init.index} saved={init.saved} />;
+  if (init) return <Reader index={init.index} saved={init.saved} active={active} />;
   return (
     <div className="bb bb-wait" role="status">
       {failed ? <><p>The Bible could not be opened.</p><button className="bb-wide" onClick={start}>Try again</button></> : <p className="bb-sr">Loading</p>}
@@ -67,10 +76,13 @@ export default function BibleScreen() {
   );
 }
 
-function Reader({ index, saved }: { index: Index; saved: Saved }) {
+function Reader({ index, saved, active }: { index: Index; saved: Saved; active: boolean }) {
   const { books } = index;
+  // Opening after a finished chapter starts on the next one.
+  const [opening] = useState(() => advance(books, saved.place, saved.finished));
+  const start = opening ?? saved.place;
   // `target` is where to be; `v` is scrolled to once the chapter is on screen.
-  const [target, setTarget] = useState<Place & { flash?: boolean }>(saved.place);
+  const [target, setTarget] = useState<Place & { flash?: boolean }>(start);
   const [loaded, setLoaded] = useState<{ chapter: Chapter; at: typeof target } | null>(null);
   const [error, setError] = useState(false);
   const [ribbon, setRibbon] = useState(saved.ribbon);
@@ -82,11 +94,11 @@ function Reader({ index, saved }: { index: Index; saved: Saved }) {
   const [pickBook, setPickBook] = useState<Index['books'][number] | null>(null);
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<number[]>([]);
-  const [toast, setToast] = useState('');
+  const [toast, setToast] = useState(() => (opening ? movedOn(books, saved.place, opening) : ''));
 
   const scroller = useRef<HTMLElement>(null);
   const end = useRef<HTMLDivElement>(null);
-  const place = useRef<Place>(saved.place);
+  const place = useRef<Place>(start);
   const ready = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const touch = useRef<{ x: number; y: number; t: number } | null>(null);
@@ -98,10 +110,21 @@ function Reader({ index, saved }: { index: Index; saved: Saved }) {
   const next = step(books, here.b, here.c, 1);
 
   const reading = useReading({
-    chapter: loaded?.chapter ?? null, book: here.b, number: here.c, scroller, end, paused: overlay !== null,
+    chapter: loaded?.chapter ?? null, book: here.b, number: here.c, scroller, end, paused: overlay !== null || !active,
     initialLog: saved.log, initialTime: saved.time,
     onRead: (key) => setRead((old) => (old[key] ? old : { ...old, [key]: Date.now() })),
   });
+
+  const finished = useRef(saved.finished);
+  useEffect(() => {
+    if (!loaded) return;
+    const key = chapterKey(loaded.at.b, loaded.at.c);
+    // `done` turning false on a new day keeps the key; only another chapter clears it.
+    const value = reading.done ? key : finished.current === key ? key : '';
+    if (value === finished.current) return;
+    finished.current = value;
+    void setJSON('bible.finished', value);
+  }, [loaded, reading.done]);
 
   const persist = useCallback(() => {
     clearTimeout(timer.current);
@@ -137,6 +160,28 @@ function Reader({ index, saved }: { index: Index; saved: Saved }) {
     const to = step(books, here.b, here.c, dir);
     if (to) go({ ...to, v: 0 });
   }, [books, here.b, here.c, go]);
+
+  // Coming back to a finished chapter moves on; finishing it while on the page does not.
+  const comeBack = useRef(() => {});
+  comeBack.current = () => {
+    if (!ready.current || overlay || selected.length) return;
+    void getJSON('bible.finished', '').then((key) => {
+      const from = place.current;
+      const to = advance(books, from, key);
+      if (!to) return;
+      go(to);
+      setToast(movedOn(books, from, to));
+    });
+  };
+  const wasActive = useRef(active);
+  useEffect(() => {
+    if (active && !wasActive.current) comeBack.current();
+    wasActive.current = active;
+    if (!active) return;
+    const vis = () => { if (document.visibilityState === 'visible' && !readerOpen) comeBack.current(); };
+    document.addEventListener('visibilitychange', vis);
+    return () => document.removeEventListener('visibilitychange', vis);
+  }, [active]);
 
   useEffect(() => {
     let live = true;

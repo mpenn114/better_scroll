@@ -30,9 +30,9 @@ function Picture({ src, className }: { src: string; className: string }) {
   );
 }
 
-interface Props { item: FeedItem; variant: Variant; liked: boolean; saved: boolean; down?: boolean; onMore?: (item: FeedItem) => void }
+interface Props { item: FeedItem; variant: Variant; liked: boolean; saved: boolean; read: boolean; down?: boolean; onMore?: (item: FeedItem) => void }
 
-export const ItemCard = memo(function ItemCard({ item, variant, liked, saved, down, onMore }: Props) {
+export const ItemCard = memo(function ItemCard({ item, variant, liked, saved, read, down, onMore }: Props) {
   const [expanded, setExpanded] = useState(false);
   const paper = variant === 'paper';
   const open = (e: MouseEvent) => {
@@ -63,7 +63,8 @@ export const ItemCard = memo(function ItemCard({ item, variant, liked, saved, do
     </Kicker>
   );
   return (
-    <article className={`card card-${variant}${tight ? ' card-tight' : ''}`} data-id={item.id} onClick={open}>
+    <article className={`card card-${variant}${tight ? ' card-tight' : ''}${read ? ' is-read' : ''}`} data-id={item.id} onClick={open}>
+      {read && <span className="sr-only">Read</span>}
       {variant === 'lead' && item.image && <Picture className="lead-img" src={item.image} />}
       {tight ? (
         <div className="tight-head">
@@ -137,9 +138,10 @@ export function DownvotedRow({ item, muted }: { item: FeedItem; muted: boolean }
   );
 }
 
-export function CourseCard({ teaser, onOpen }: { teaser: Teaser; onOpen: () => void }) {
+export function CourseCard({ teaser, read, onOpen }: { teaser: Teaser; read: boolean; onOpen: () => void }) {
   return (
-    <aside className="card teaser">
+    <aside className={`card teaser${read ? ' is-read' : ''}`}>
+      {read && <span className="sr-only">Read</span>}
       <p className="eyebrow">From the course · {teaser.courseTitle}</p>
       <h2><Markdown text={teaser.title} inline /></h2>
       <Markdown text={teaser.body} />
@@ -174,7 +176,7 @@ export function ReviewCard({ due, onOpen }: { due: number; onOpen: () => void })
 
 export function GameCard({ game, onOpen }: { game: GameStatus; onOpen: (id: GameId) => void }) {
   return (
-    <aside className="card invite">
+    <aside className={`card invite${game.done ? ' is-read' : ''}`}>
       <button onClick={() => onOpen(game.id)}>
         <Motif id={game.id} />
         <span className="invite-text">

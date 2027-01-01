@@ -47,6 +47,12 @@ export function classify(r: Pick<ReadRecord, 'measured' | 'maxDepth' | 'activeSe
   return r.maxDepth >= PARTLY_DEPTH ? 'partly' : 'bounced';
 }
 
+/** Opened and not bounced off; unmeasurable pages count. An abstract page (`id:abs`) does not. */
+export function isRead(state: Reading, id: string): boolean {
+  const r = state.records[id];
+  return !!r && classify(r) !== 'bounced';
+}
+
 /** Note that something was opened (counted once however often it is re-opened). */
 export function noteOpen(state: Reading, url: string, opened: Opened, now = Date.now()): Reading {
   const old = state.records[opened.key];

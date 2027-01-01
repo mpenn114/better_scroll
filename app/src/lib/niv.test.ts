@@ -25,6 +25,7 @@ describe('pending NIV reads', () => {
     expect(await creditNivResult(result({}), load)).toBe(false);
     expect(await getJSON<unknown[]>('bible.readLog', [])).toEqual([{ book: 'JHN', chapter: 3, at: '2026-03-10T08:00:00.000Z', seconds: 61 }]);
     expect(dispatch).toHaveBeenCalledTimes(1);
+    expect(await getJSON('bible.finished', '')).toBe('JHN.3');
     vi.unstubAllGlobals();
   });
 });

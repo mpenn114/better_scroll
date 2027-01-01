@@ -4,6 +4,7 @@ import { Page } from '../components/ui';
 import { ItemCard } from '../feed/cards';
 import { useBack } from '../lib/back';
 import { openInApp } from '../lib/open';
+import { isRead } from '../lib/reading';
 import { rateWord, removeSavedWord, useStore } from '../lib/store';
 import { normalise } from './dict';
 import type { Grade } from './srs';
@@ -14,7 +15,7 @@ import './spanish.css';
 const GRADES: [Grade, string][] = [[1, 'Again'], [2, 'Hard'], [3, 'Good'], [4, 'Easy']];
 
 export function SpanishScreen({ active, onBack }: { active: boolean; onBack: () => void }) {
-  const { spanish, feed, liked, saved, hidden, model } = useStore();
+  const { spanish, feed, liked, saved, hidden, model, reading } = useStore();
   const [queue, setQueue] = useState<string[] | null>(null);
   const [query, setQuery] = useState('');
   const [looking, setLooking] = useState('');
@@ -62,7 +63,7 @@ export function SpanishScreen({ active, onBack }: { active: boolean; onBack: () 
               <>
                 <p className="note">Tap any word in an article to translate it.</p>
                 {articles.map((item) => (
-                  <ItemCard key={item.id} item={item} variant="compact" liked={!!liked[item.id]} saved={!!saved[item.id]} />
+                  <ItemCard key={item.id} item={item} variant="compact" liked={!!liked[item.id]} saved={!!saved[item.id]} read={isRead(reading, item.id)} />
                 ))}
               </>
             ) : <p className="note">None in this edition yet.</p>}

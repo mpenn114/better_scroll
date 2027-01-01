@@ -4,6 +4,7 @@ import { Sheet } from '../components/ui';
 import { toast } from '../components/toast';
 import { SESSION_SIZE } from '../config';
 import { ago, TOPIC_NAMES, topicColour } from '../lib/format';
+import { isRead } from '../lib/reading';
 import * as R from '../lib/recommender';
 import { useBack } from '../lib/back';
 import { get, markSeen, mute, openItem, record, refresh, toggleSave, useStore } from '../lib/store';
@@ -214,7 +215,8 @@ export function FeedScreen({ active, gameStatus, onLesson, onGame, onSpanish }: 
         <main>
           {entries.slice(0, shown).map((e, i) => {
             if (e.kind === 'course')
-              return <CourseCard key={e.teaser.key} teaser={e.teaser} onOpen={() => onLesson(e.teaser.courseId, e.teaser.lessonId)} />;
+              return <CourseCard key={e.teaser.key} teaser={e.teaser} read={!!s.progress[`${e.teaser.courseId}/${e.teaser.lessonId}`]?.done}
+                onOpen={() => onLesson(e.teaser.courseId, e.teaser.lessonId)} />;
             if (e.kind === 'game') {
               const live = gameStatus.find((g) => g.id === e.game.id) ?? e.game;
               return <GameCard key={`g-${e.game.id}`} game={live} onOpen={onGame} />;
@@ -231,7 +233,7 @@ export function FeedScreen({ active, gameStatus, onLesson, onGame, onSpanish }: 
               lastLead = i;
             }
             return (
-              <ItemCard key={item.id} item={item} variant={variant} liked={!!s.liked[item.id]} saved={!!s.saved[item.id]}
+              <ItemCard key={item.id} item={item} variant={variant} liked={!!s.liked[item.id]} saved={!!s.saved[item.id]} read={isRead(s.reading, item.id)}
                 onMore={(it) => setSheet({ item: it, why: false })} />
             );
           })}
